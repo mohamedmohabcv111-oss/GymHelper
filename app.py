@@ -12,6 +12,8 @@ app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'my-simple-gym-secret-key')
 
 def get_ai_model():
     api_key = os.getenv('GROQ_API_KEY')
+    if not api_key:
+        raise ValueError("Missing GROQ_API_KEY! Please add it to your Vercel Environment Variables.")
     return ChatGroq(
         model="openai/gpt-oss-120b",
         temperature=0.5,
@@ -20,21 +22,21 @@ def get_ai_model():
 
 
 def create_coach_instructions(profile):
-    weight = profile.get('weight')
-    height = profile.get('height')
-    age = profile.get('age')
-    sex = profile.get('sex')
-    goal = profile.get('goal')
-    plan_mode = profile.get('plan_mode')
-    split = profile.get('split')
-    target_kg = profile.get('target_kg')
-    target_days = profile.get('target_days')
-    bmi = profile.get('bmi')
+    weight = profile.get('weight', 75)
+    height = profile.get('height', 178)
+    age = profile.get('age', 25)
+    sex = profile.get('sex', 'male')
+    goal = profile.get('goal', 'bulk')
+    plan_mode = profile.get('plan_mode', 'workout')
+    split = profile.get('split', 'pull')
+    target_kg = profile.get('target_kg', 4)
+    target_days = profile.get('target_days', 60)
+    bmi = profile.get('bmi', 23.7)
 
     if plan_mode == 'workout':
-        focus = f"The user wants to {goal.upper()} using a {split.upper()} workout split. Give expert advice on exercises, sets, reps, and form."
+        focus = f"The user wants to {str(goal).upper()} using a {str(split).upper()} workout split. Give expert advice on exercises, sets, reps, and form."
     else:
-        focus = f"The user wants to {goal.upper()} using a diet plan, aiming to change {target_kg} kg in {target_days} days. Give expert advice on meals, calories, and macros."
+        focus = f"The user wants to {str(goal).upper()} using a diet plan, aiming to change {target_kg} kg in {target_days} days. Give expert advice on meals, calories, and macros."
 
     instructions = f"""You are GymHelper, an expert fitness coach and nutritionist.
 Here is the client's information:
@@ -101,25 +103,33 @@ def submit():
 
 @app.route('/chat')
 def chat():
-    profile = session.get('user_profile')
+    profile = session.get('user_profile') or {
+        'weight': 75,
+        'height': 178,
+        'age': 25,
+        'sex': 'male',
+        'goal': 'bulk',
+        'plan_mode': 'workout',
+        'split': 'pull',
+        'target_kg': 4,
+        'target_days': 60,
+        'bmi': 23.7
+    }
 
-    if not profile:
-        return redirect(url_for('home'))
-
-    if profile['plan_mode'] == 'workout':
+    if profile.get('plan_mode') == 'workout':
         welcome_message = (
             f"Hey there! I am GymHelper, your personal fitness coach. I have your profile loaded and ready:\n\n"
-            f"- **Current Stats:** {profile['weight']} kg · {profile['height']} cm · {profile['age']} years old\n"
-            f"- **Primary Goal:** {profile['goal'].capitalize()}\n"
-            f"- **Workout Focus:** {profile['split'].capitalize()} Split\n\n"
+            f"- **Current Stats:** {profile.get('weight')} kg · {profile.get('height')} cm · {profile.get('age')} years old\n"
+            f"- **Primary Goal:** {str(profile.get('goal', 'bulk')).capitalize()}\n"
+            f"- **Workout Focus:** {str(profile.get('split', 'pull')).capitalize()} Split\n\n"
             f"What exercises, sets, or workout advice would you like to tackle first?"
         )
     else:
         welcome_message = (
             f"Hey there! I am GymHelper, your personal nutrition coach. I have your profile loaded and ready:\n\n"
-            f"- **Current Stats:** {profile['weight']} kg · {profile['height']} cm · {profile['age']} years old\n"
-            f"- **Primary Goal:** {profile['goal'].capitalize()}\n"
-            f"- **Target Change:** {profile['target_kg']} kg in {profile['target_days']} days\n\n"
+            f"- **Current Stats:** {profile.get('weight')} kg · {profile.get('height')} cm · {profile.get('age')} years old\n"
+            f"- **Primary Goal:** {str(profile.get('goal', 'cut')).capitalize()}\n"
+            f"- **Target Change:** {profile.get('target_kg', 4)} kg in {profile.get('target_days', 60)} days\n\n"
             f"What calories, macros, or meal planning questions can I help you with today?"
         )
 
@@ -128,25 +138,34 @@ def chat():
 
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
-    profile = session.get('user_profile')
-    if not profile:
-        return jsonify({'error': 'Profile not found'}), 400
-
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     user_message = data.get('message', '').strip()
 
     if not user_message:
         return jsonify({'error': 'Message was empty'}), 400
+
+    profile = data.get('profile') or session.get('user_profile') or {
+        'weight': 75,
+        'height': 178,
+        'age': 25,
+        'sex': 'male',
+        'goal': 'bulk',
+        'plan_mode': 'workout',
+        'split': 'pull',
+        'target_kg': 4,
+        'target_days': 60,
+        'bmi': 23.7
+    }
 
     instructions = create_coach_instructions(profile)
     messages = [SystemMessage(content=instructions)]
 
     chat_history = session.get('chat_history', [])
     for item in chat_history[-10:]:
-        if item['role'] == 'user':
-            messages.append(HumanMessage(content=item['content']))
-        else:
-            messages.append(AIMessage(content=item['content']))
+        if item.get('role') == 'user':
+            messages.append(HumanMessage(content=item.get('content', '')))
+        elif item.get('role') == 'assistant':
+            messages.append(AIMessage(content=item.get('content', '')))
 
     messages.append(HumanMessage(content=user_message))
 

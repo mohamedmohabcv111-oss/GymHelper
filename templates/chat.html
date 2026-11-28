@@ -92,6 +92,19 @@
     const typingIndicator = document.getElementById('typing-indicator');
     const initialBubble = document.getElementById('initial-coach-bubble');
 
+    const clientProfile = {
+      weight: {{ profile.weight|tojson }},
+      height: {{ profile.height|tojson }},
+      age: {{ profile.age|tojson }},
+      sex: {{ profile.sex|tojson }},
+      goal: {{ profile.goal|tojson }},
+      plan_mode: {{ profile.plan_mode|tojson }},
+      split: {{ profile.split|tojson }},
+      target_kg: {{ profile.target_kg|tojson }},
+      target_days: {{ profile.target_days|tojson }},
+      bmi: {{ profile.bmi|tojson }}
+    };
+
     if (initialBubble) {
       const rawText = initialBubble.getAttribute('data-raw');
       initialBubble.innerHTML = marked.parse(rawText);
@@ -147,7 +160,7 @@
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: messageText })
+          body: JSON.stringify({ message: messageText, profile: clientProfile })
         });
         
         const result = await response.json();
@@ -156,6 +169,8 @@
 
         if (result && result.response) {
           addMessage('coach', result.response);
+        } else if (result && result.error) {
+          addMessage('coach', result.error);
         } else {
           addMessage('coach', 'Sorry, I could not answer that. Please try again.');
         }
