@@ -2,83 +2,83 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>GymHelper — Live Coach</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased h-screen flex flex-col overflow-hidden">
+<body class="bg-light-surface text-light-on-surface font-body antialiased h-screen flex flex-col overflow-hidden w-full max-w-full">
   
-  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-4 py-3 z-10">
-    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface transition-colors" title="Change Stats">
-          <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-3 sm:px-4 py-2.5 sm:py-3 z-10 w-full">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2">
+        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface transition-colors flex-shrink-0" title="Change Stats">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
-        <div>
-          <h1 class="font-headline text-base sm:text-lg font-bold text-light-on-surface flex items-center gap-2">
+        <div class="min-w-0">
+          <h1 class="font-headline text-sm sm:text-lg font-bold text-light-on-surface flex items-center gap-1.5 truncate">
             GymHelper
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block flex-shrink-0"></span>
           </h1>
-          <p class="text-[11px] text-light-on-surface-variant">Your Personal Fitness &amp; Nutrition AI</p>
+          <p class="text-[10px] sm:text-[11px] text-light-on-surface-variant truncate">Personal AI Coach</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-primary/10 text-light-primary border border-light-primary/20 capitalize">
+      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-primary/10 text-light-primary border border-light-primary/20 capitalize">
           {{ profile.goal }}
         </span>
         {% if profile.plan_mode == 'workout' %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
-          Workout: {{ profile.split }}
+        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
+          {{ profile.split }}
         </span>
         {% else %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
-          Diet: {{ profile.target_kg }}kg / {{ profile.target_days }}d
+        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
+          {{ profile.target_kg }}kg/{{ profile.target_days }}d
         </span>
         {% endif %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
-          {{ profile.weight }}kg · {{ profile.height }}cm · {{ profile.age }}yo
+        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
+          {{ profile.weight }}kg
         </span>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 flex flex-col min-h-0">
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 flex flex-col min-h-0 overflow-x-hidden">
     
-    <div id="chat-messages" class="flex-1 overflow-y-auto space-y-4 py-4 pr-1">
-      <div class="flex items-start gap-3">
-        <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm">
+    <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-3 sm:space-y-4 py-3 sm:py-4 pr-1 w-full">
+      <div class="flex items-start gap-2.5 sm:gap-3 w-full max-w-full">
+        <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-[11px] flex-shrink-0 shadow-sm mt-0.5">
           GH
         </div>
-        <div id="initial-coach-bubble" data-raw="{{ initial_message }}" class="coach-msg-bubble coach-content px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed">
+        <div id="initial-coach-bubble" data-raw="{{ initial_message }}" class="coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed">
         </div>
       </div>
     </div>
 
-    <div id="typing-indicator" class="hidden items-center gap-2 text-xs text-light-on-surface-variant px-12 pb-2">
+    <div id="typing-indicator" class="hidden items-center gap-2 text-xs text-light-on-surface-variant px-10 pb-2">
       <span class="w-2 h-2 rounded-full bg-light-primary animate-pulse"></span>
       <span>GymHelper is typing...</span>
     </div>
 
-    <div class="flex-shrink-0 pt-2 pb-6 sm:pb-8 w-full">
-      <form id="chat-form" class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-3 shadow-md focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all min-h-[56px] sm:min-h-[62px]">
+    <div class="flex-shrink-0 pt-1 pb-4 sm:pb-8 w-full">
+      <form id="chat-form" class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-full px-3 py-1.5 sm:px-5 sm:py-2.5 flex items-center gap-2 sm:gap-3 shadow-md focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all min-h-[50px] sm:min-h-[62px] w-full">
         <input 
           id="user-input" 
           type="text" 
-          placeholder="Ask GymHelper about workouts, reps, diet, meals..." 
+          placeholder="Ask GymHelper..." 
           autocomplete="off" 
           required 
-          class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none focus:border-transparent font-body text-base sm:text-lg text-light-on-surface placeholder:text-light-outline shadow-none focus:shadow-none"
+          class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none focus:border-transparent font-body text-base text-light-on-surface placeholder:text-light-outline shadow-none focus:shadow-none min-w-0"
         >
         <button 
           type="submit" 
           id="send-btn"
-          class="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container hover:text-light-on-primary-container transition-all flex-shrink-0 shadow"
+          class="inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container hover:text-light-on-primary-container transition-all flex-shrink-0 shadow"
         >
-          <span class="material-symbols-outlined text-[22px] sm:text-[24px]">send</span>
+          <span class="material-symbols-outlined text-[18px] sm:text-[24px]">send</span>
         </button>
       </form>
     </div>
@@ -116,24 +116,24 @@
 
     function addMessage(sender, text) {
       const row = document.createElement('div');
-      
-      if (sender === 'user') {
-        row.className = 'flex items-start justify-end gap-3';
-        const bubble = document.createElement('div');
-        bubble.className = 'user-msg-bubble px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed whitespace-pre-wrap';
-        bubble.textContent = text;
-        row.appendChild(bubble);
-      } else {
-        row.className = 'flex items-start gap-3';
-        
+      row.className = sender === 'user' 
+        ? 'flex items-start justify-end gap-2.5 sm:gap-3 w-full max-w-full' 
+        : 'flex items-start gap-2.5 sm:gap-3 w-full max-w-full';
+
+      if (sender === 'coach') {
         const avatar = document.createElement('div');
-        avatar.className = 'w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm';
+        avatar.className = 'w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-[11px] flex-shrink-0 shadow-sm mt-0.5';
         avatar.textContent = 'GH';
         row.appendChild(avatar);
 
         const bubble = document.createElement('div');
-        bubble.className = 'coach-msg-bubble coach-content px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed';
+        bubble.className = 'coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed';
         bubble.innerHTML = marked.parse(text);
+        row.appendChild(bubble);
+      } else {
+        const bubble = document.createElement('div');
+        bubble.className = 'user-msg-bubble px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed whitespace-pre-wrap';
+        bubble.textContent = text;
         row.appendChild(bubble);
       }
 

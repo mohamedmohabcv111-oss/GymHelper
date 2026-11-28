@@ -53,12 +53,24 @@ input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
     background-color: #EAEEF3;
     color: #171C20;
     border-radius: 18px 18px 18px 4px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
 }
 
 .user-msg-bubble {
     background-color: #00668A;
     color: #FFFFFF;
     border-radius: 18px 18px 4px 18px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+}
+
+.coach-content {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 
 .coach-content p {
@@ -89,6 +101,7 @@ input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
 
 .coach-content li {
     line-height: 1.5;
+    word-break: break-word;
 }
 
 .coach-content h1, 
@@ -99,6 +112,7 @@ input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
     margin-top: 0.75rem;
     margin-bottom: 0.4rem;
     color: #004965;
+    word-break: break-word;
 }
 
 .coach-content strong {
@@ -107,10 +121,14 @@ input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
 }
 
 .coach-content table {
+    display: block;
     width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     margin: 0.5rem 0;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    -webkit-overflow-scrolling: touch;
 }
 
 .coach-content th, 
@@ -118,9 +136,18 @@ input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
     border: 1px solid #cbd5e1;
     padding: 0.375rem 0.5rem;
     text-align: left;
+    white-space: nowrap;
 }
 
 .coach-content th {
     background-color: #dbeafe;
     font-weight: 600;
+}
+
+.coach-content pre,
+.coach-content code {
+    max-width: 100%;
+    overflow-x: auto;
+    word-break: break-word;
+    white-space: pre-wrap;
 }
