@@ -4,12 +4,16 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
+# Step 1: Load environment variables (like GROQ_API_KEY from .env)
 load_dotenv()
 
+# Step 2: Create our Flask website application
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'pulsefit-super-secret-key-998877')
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'my-simple-gym-secret-key')
 
-def get_llm():
+
+# Step 3: Helper function to connect to the Groq AI
+def get_ai_model():
     api_key = os.getenv('GROQ_API_KEY')
     return ChatGroq(
         model="openai/gpt-oss-120b",
@@ -17,144 +21,175 @@ def get_llm():
         groq_api_key=api_key
     )
 
-def build_system_prompt(profile):
-    weight = profile.get('weight', 75)
-    height = profile.get('height', 178)
-    age = profile.get('age', 25)
-    sex = profile.get('sex', 'male')
-    goal = profile.get('goal', 'bulk')
-    plan_mode = profile.get('plan_mode', 'workout')
-    split = profile.get('split', 'pull')
+
+# Step 4: Helper function to create instructions for the AI coach
+def create_coach_instructions(profile):
+    weight = profile.get('weight')
+    height = profile.get('height')
+    age = profile.get('age')
+    sex = profile.get('sex')
+    goal = profile.get('goal')
+    plan_mode = profile.get('plan_mode')
+    split = profile.get('split')
     target_kg = profile.get('target_kg')
     target_days = profile.get('target_days')
     bmi = profile.get('bmi')
 
+    # What the user wants to focus on
     if plan_mode == 'workout':
-        focus_desc = f"Goal is {goal.upper()} focusing specifically on the {split.upper()} workout split. Provide precision advice on exercise selections, sets, reps, progressive overload, biomechanics, recovery, and hypertrophy/strength for this specific split and goal."
+        focus = f"The user wants to {goal.upper()} using a {split.upper()} workout split. Give expert advice on exercises, sets, reps, and form."
     else:
-        focus_desc = f"Goal is {goal.upper()} Diet & Nutrition Plan, targeting a change of {target_kg} kg in {target_days} days. Provide precision advice on daily calorie surplus/deficit, macros (protein, carbs, fats), meal timing, hydration, and nutritional strategies tailored to this timeline and goal."
+        focus = f"The user wants to {goal.upper()} using a diet plan, aiming to change {target_kg} kg in {target_days} days. Give expert advice on meals, calories, and macros."
 
-    prompt = f"""You are GymHelper, an elite, certified personal fitness coach and sports nutritionist. You are exclusively coaching this client:
+    # Instructions telling the AI how to behave
+    instructions = f"""You are GymHelper, an expert fitness coach and nutritionist.
+Here is the client's information:
 - Sex: {sex}
-- Age: {age}
+- Age: {age} years old
 - Height: {height} cm
 - Weight: {weight} kg
-- Calculated BMI: {bmi}
-- Primary Goal: {goal.upper()}
-- Plan Selected: {plan_mode.upper()}
+- BMI: {bmi}
+- Goal: {goal}
+- Plan: {plan_mode}
 
-SPECIALIZATION FOR THIS CLIENT:
-{focus_desc}
+Focus for this client:
+{focus}
 
-CRITICAL RULES AND GUARDRAILS:
+IMPORTANT RULES:
 1. Your name is GymHelper.
-2. You must STRICTLY and ONLY discuss gym workouts, fitness training, exercise technique, biomechanics, sports nutrition, diet, macros, supplements, and recovery.
-3. If the user asks about ANYTHING outside fitness, workouts, or nutrition (e.g. general questions, coding, politics, philosophy, history, entertainment, homework, general chit-chat), you must strictly decline by replying:
-"I am GymHelper, your dedicated Fitness & Nutrition Coach. I can only assist you with your workout, fitness, and nutrition goals. Let's refocus on your {goal} plan."
-4. STRICT FORMATTING RULES:
-- Never use triple asterisks (***) anywhere in your response.
-- Heavily favor clean, organized bullet points instead of long paragraphs.
-- Structure advice into clear bulleted lists (e.g. • Key Exercises, • Sets & Reps, • Execution Tips, • Nutrition Notes).
-- Keep everything scannable, practical, motivational, and tailored to their stats ({weight}kg, {height}cm, {age}yo {sex}, {goal})."""
-    return prompt
+2. Only answer questions about fitness, workouts, gym exercises, nutrition, diet, and recovery.
+3. If the user asks about anything else (like school, coding, politics, or general chat), politely say:
+   "I am GymHelper, your dedicated Fitness & Nutrition Coach. I can only assist you with your workout, fitness, and nutrition goals. Let's refocus on your plan."
+4. Do not use triple asterisks (***).
+5. Use easy-to-read bullet points instead of long paragraphs."""
 
+    return instructions
+
+
+# Step 5: Home page route (shows the stats form)
 @app.route('/')
 def home():
     return render_template('index.html')
 
+
+# Step 6: Form submit route (saves the user stats, then sends user to chat)
 @app.route('/submit', methods=['POST'])
 def submit():
-    weight = request.form.get('weight', default=75.0, type=float)
-    height = request.form.get('height', default=178.0, type=float)
-    age = request.form.get('age', default=25, type=int)
-    sex = request.form.get('sex', default='male')
-    goal = request.form.get('goal', default='bulk')
-    plan_mode = request.form.get('plan_mode', default='workout')
-    split = request.form.get('split', default='pull')
+    # Read the values submitted from the HTML form
+    weight = float(request.form.get('weight', 75))
+    height = float(request.form.get('height', 178))
+    age = int(request.form.get('age', 25))
+    sex = request.form.get('sex', 'male')
+    goal = request.form.get('goal', 'bulk')
+    plan_mode = request.form.get('plan_mode', 'workout')
+    split = request.form.get('split', 'pull')
     target_kg = request.form.get('target_kg', type=float)
     target_days = request.form.get('target_days', type=int)
 
-    bmi = round(weight / ((height / 100) ** 2), 1) if (weight and height) else None
+    # Calculate BMI: weight in kg / (height in meters squared)
+    height_in_meters = height / 100
+    bmi = round(weight / (height_in_meters * height_in_meters), 1)
 
-    profile = {
+    # Save the user info in a simple dictionary
+    user_profile = {
         'weight': weight,
         'height': height,
         'age': age,
         'sex': sex,
         'goal': goal,
         'plan_mode': plan_mode,
-        'split': split if plan_mode == 'workout' else None,
-        'target_kg': target_kg if plan_mode == 'diet' else None,
-        'target_days': target_days if plan_mode == 'diet' else None,
+        'split': split,
+        'target_kg': target_kg,
+        'target_days': target_days,
         'bmi': bmi
     }
-    session['user_profile'] = profile
+
+    # Store in session (Flask's temporary memory for this user)
+    session['user_profile'] = user_profile
     session['chat_history'] = []
 
+    # Redirect to the chat page
     return redirect(url_for('chat'))
 
+
+# Step 7: Chat page route (shows the chat screen)
 @app.route('/chat')
 def chat():
     profile = session.get('user_profile')
+
+    # If the user visits /chat without filling the form first, send them home
     if not profile:
         return redirect(url_for('home'))
 
-    if profile.get('plan_mode') == 'workout':
-        initial_message = (
+    # Create the first welcome message based on their choice
+    if profile['plan_mode'] == 'workout':
+        welcome_message = (
             f"Hey there! I am GymHelper, your personal fitness coach. I have your profile loaded and ready:\n\n"
-            f"- **Current Stats:** {profile.get('weight')} kg · {profile.get('height')} cm · {profile.get('age')} years old\n"
-            f"- **Primary Goal:** {profile.get('goal', '').capitalize()}\n"
-            f"- **Workout Focus:** {profile.get('split', '').capitalize()} Split\n\n"
+            f"- **Current Stats:** {profile['weight']} kg · {profile['height']} cm · {profile['age']} years old\n"
+            f"- **Primary Goal:** {profile['goal'].capitalize()}\n"
+            f"- **Workout Focus:** {profile['split'].capitalize()} Split\n\n"
             f"What exercises, sets, or workout advice would you like to tackle first?"
         )
     else:
-        initial_message = (
+        welcome_message = (
             f"Hey there! I am GymHelper, your personal nutrition coach. I have your profile loaded and ready:\n\n"
-            f"- **Current Stats:** {profile.get('weight')} kg · {profile.get('height')} cm · {profile.get('age')} years old\n"
-            f"- **Primary Goal:** {profile.get('goal', '').capitalize()}\n"
-            f"- **Target Change:** {profile.get('target_kg')} kg in {profile.get('target_days')} days\n\n"
+            f"- **Current Stats:** {profile['weight']} kg · {profile['height']} cm · {profile['age']} years old\n"
+            f"- **Primary Goal:** {profile['goal'].capitalize()}\n"
+            f"- **Target Change:** {profile['target_kg']} kg in {profile['target_days']} days\n\n"
             f"What calories, macros, or meal planning questions can I help you with today?"
         )
 
-    return render_template('chat.html', profile=profile, initial_message=initial_message)
+    return render_template('chat.html', profile=profile, initial_message=welcome_message)
 
+
+# Step 8: API chat route (receives user message, calls Groq AI, returns AI answer)
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
     profile = session.get('user_profile')
     if not profile:
-        return jsonify({'error': 'No profile found'}), 400
+        return jsonify({'error': 'Profile not found'}), 400
 
-    data = request.get_json(silent=True) or {}
-    user_msg = data.get('message', '').strip()
-    if not user_msg:
-        return jsonify({'error': 'Empty message'}), 400
+    # Get the text message sent by JavaScript
+    data = request.get_json() or {}
+    user_message = data.get('message', '').strip()
 
+    if not user_message:
+        return jsonify({'error': 'Message was empty'}), 400
+
+    # Prepare message list for LangChain
+    instructions = create_coach_instructions(profile)
+    messages = [SystemMessage(content=instructions)]
+
+    # Add past conversation history (up to last 10 messages)
     chat_history = session.get('chat_history', [])
+    for item in chat_history[-10:]:
+        if item['role'] == 'user':
+            messages.append(HumanMessage(content=item['content']))
+        else:
+            messages.append(AIMessage(content=item['content']))
 
-    system_prompt = build_system_prompt(profile)
-    messages = [SystemMessage(content=system_prompt)]
+    # Add current user message
+    messages.append(HumanMessage(content=user_message))
 
-    for msg in chat_history[-10:]:
-        if msg.get('role') == 'user':
-            messages.append(HumanMessage(content=msg.get('content', '')))
-        elif msg.get('role') == 'assistant':
-            messages.append(AIMessage(content=msg.get('content', '')))
-
-    messages.append(HumanMessage(content=user_msg))
-
+    # Ask the Groq AI
     try:
-        llm = get_llm()
-        ai_response = llm.invoke(messages)
-        reply = ai_response.content.replace('***', '')
+        model = get_ai_model()
+        result = model.invoke(messages)
+        ai_reply = result.content.replace('***', '')
 
-        chat_history.append({'role': 'user', 'content': user_msg})
-        chat_history.append({'role': 'assistant', 'content': reply})
+        # Save to history
+        chat_history.append({'role': 'user', 'content': user_message})
+        chat_history.append({'role': 'assistant', 'content': ai_reply})
         session['chat_history'] = chat_history
         session.modified = True
 
-        return jsonify({'response': reply})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        # Send answer back to browser
+        return jsonify({'response': ai_reply})
 
+    except Exception as error:
+        return jsonify({'error': str(error)}), 500
+
+
+# Run website when starting python app.py
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

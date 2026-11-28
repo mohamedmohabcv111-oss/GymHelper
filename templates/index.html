@@ -11,21 +11,27 @@
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col justify-center py-12 md:py-16 bg-light-surface">
     <main class="w-full max-w-3xl mx-auto px-6 sm:px-8 flex flex-col gap-8 md:gap-10">
+      
+      <!-- Page Title -->
       <div class="text-center flex flex-col gap-3">
         <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl font-bold text-light-on-surface text-balance tracking-tight">
-          Your Simple Gym Helper
+          Your Simple Gym Plan
         </h1>
         <p class="font-body text-base sm:text-lg text-light-on-surface-variant text-pretty max-w-xl mx-auto">
           Fill in your stats, pick your goal, and get your plan in seconds.
         </p>
       </div>
 
+      <!-- Main Form: Sends data to Python /submit route -->
       <form id="plan-form" method="POST" action="/submit" class="flex flex-col gap-8">
+        
+        <!-- Hidden inputs: Store button choices so Python can read them -->
         <input type="hidden" name="sex" id="input-sex" value="male">
         <input type="hidden" name="goal" id="input-goal" value="bulk">
         <input type="hidden" name="plan_mode" id="input-plan-mode" value="workout">
         <input type="hidden" name="split" id="input-split" value="pull">
 
+        <!-- STEP 1: InBody Stats -->
         <section aria-labelledby="simple-step-1" class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
           <div class="flex items-center gap-3">
             <span class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container font-headline text-sm font-semibold flex items-center justify-center tabular-nums">1</span>
@@ -62,6 +68,7 @@
           </div>
         </section>
 
+        <!-- STEP 2: Goal (Bulk vs Cut) -->
         <section aria-labelledby="simple-step-2" class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
           <div class="flex items-center gap-3">
             <span class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container font-headline text-sm font-semibold flex items-center justify-center tabular-nums">2</span>
@@ -81,6 +88,7 @@
           </div>
         </section>
 
+        <!-- STEP 3: Plan Selection (Workout or Diet) -->
         <section aria-labelledby="simple-step-3" class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -88,17 +96,19 @@
               <h2 id="simple-step-3" class="font-headline text-xl sm:text-2xl font-semibold text-light-on-surface">Workout or Diet Plan?</h2>
             </div>
 
+            <!-- Tab switcher -->
             <div role="tablist" aria-label="Plan choice" class="inline-flex items-center gap-1.5 p-1.5 rounded-full bg-light-surface border border-light-outline-variant">
-              <button type="button" role="tab" id="s-tab-workout" aria-selected="true" aria-controls="s-panel-workout" tabindex="0" class="s-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all">
+              <button type="button" role="tab" id="s-tab-workout" aria-selected="true" class="s-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all">
                 <span>Workout</span>
               </button>
-              <button type="button" role="tab" id="s-tab-diet" aria-selected="false" aria-controls="s-panel-diet" tabindex="-1" class="s-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all">
+              <button type="button" role="tab" id="s-tab-diet" aria-selected="false" class="s-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all">
                 <span>Diet Plan</span>
               </button>
             </div>
           </div>
 
-          <div id="s-panel-workout" role="tabpanel" aria-labelledby="s-tab-workout" class="flex flex-col gap-4 pt-1">
+          <!-- Workout Panel: Pull, Push, Legs, Arms -->
+          <div id="s-panel-workout" role="tabpanel" class="flex flex-col gap-4 pt-1">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
               <button type="button" data-split="pull" aria-pressed="true" class="s-split-btn py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all">
                 <span>Pull</span>
@@ -115,7 +125,8 @@
             </div>
           </div>
 
-          <div id="s-panel-diet" role="tabpanel" aria-labelledby="s-tab-diet" hidden class="hidden flex flex-col gap-4 pt-1">
+          <!-- Diet Panel: Weight target and days -->
+          <div id="s-panel-diet" role="tabpanel" hidden class="hidden flex flex-col gap-4 pt-1">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
               <label class="flex flex-col gap-2">
                 <span id="s-diet-kg-label" class="font-headline text-sm font-semibold text-light-on-surface">How much weight to gain (kg)?</span>
@@ -130,114 +141,101 @@
           </div>
         </section>
 
+        <!-- Submit Button -->
         <div class="flex flex-col gap-3 pt-2">
           <button id="s-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-8 py-4 min-h-[56px] rounded-full bg-light-primary text-light-on-primary font-headline text-base font-semibold shadow-sm hover:bg-light-primary-container hover:text-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-all">
             <span>Submit &amp; Start with AI Coach</span>
           </button>
-          <p id="s-submit-msg" role="status" class="hidden text-center font-headline text-sm font-medium text-success">
-            Plan submitted!
-          </p>
         </div>
       </form>
     </main>
   </div>
 
+  <!-- Easy-to-understand JavaScript to handle button clicks and sync with the form -->
   <script>
-    (function () {
-      const state = {
-        weight: 75,
-        height: 178,
-        age: 25,
-        sex: 'male',
-        goal: 'bulk',
-        planMode: 'workout',
-        split: 'pull',
-        targetKg: 4,
-        targetDays: 60
-      };
+    // 1. Handle Sex selection (Male / Female)
+    const sexButtons = document.querySelectorAll('.s-sex-btn');
+    sexButtons.forEach(function(button) {
+      button.addEventListener('click', function() {
+        const choice = button.getAttribute('data-sex');
+        document.getElementById('input-sex').value = choice;
 
-      function render() {
-        document.getElementById('s-diet-kg-label').textContent = state.goal === 'bulk'
-          ? 'How much weight to gain (kg)?'
-          : 'How much weight to lose (kg)?';
-
-        document.getElementById('input-sex').value = state.sex;
-        document.getElementById('input-goal').value = state.goal;
-        document.getElementById('input-plan-mode').value = state.planMode;
-        document.getElementById('input-split').value = state.split;
-      }
-
-      document.getElementById('s-weight').addEventListener('input', (e) => { state.weight = e.target.value; render(); });
-      document.getElementById('s-height').addEventListener('input', (e) => { state.height = e.target.value; render(); });
-      document.getElementById('s-age').addEventListener('input', (e) => { state.age = e.target.value; render(); });
-      document.getElementById('s-target-kg').addEventListener('input', (e) => { state.targetKg = e.target.value; render(); });
-      document.getElementById('s-target-days').addEventListener('input', (e) => { state.targetDays = e.target.value; render(); });
-
-      document.querySelectorAll('.s-sex-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.sex = btn.dataset.sex;
-          document.querySelectorAll('.s-sex-btn').forEach((b) => {
-            const active = b.dataset.sex === state.sex;
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-            b.className = active
-              ? 's-sex-btn rounded-lg bg-light-primary text-light-on-primary font-headline text-sm font-medium transition-all'
-              : 's-sex-btn rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-medium transition-all';
-          });
-          render();
+        // Highlight selected button
+        sexButtons.forEach(function(btn) {
+          if (btn.getAttribute('data-sex') === choice) {
+            btn.className = 's-sex-btn rounded-lg bg-light-primary text-light-on-primary font-headline text-sm font-medium transition-all';
+          } else {
+            btn.className = 's-sex-btn rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-medium transition-all';
+          }
         });
       });
+    });
 
-      document.querySelectorAll('.s-goal-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.goal = btn.dataset.goal;
-          document.querySelectorAll('.s-goal-btn').forEach((b) => {
-            const active = b.dataset.goal === state.goal;
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-            b.className = active
-              ? 's-goal-btn p-4 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center gap-3 min-h-[60px] transition-all'
-              : 's-goal-btn p-4 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface flex items-center justify-center gap-3 min-h-[60px] transition-all';
-          });
-          render();
+    // 2. Handle Goal selection (Bulk / Cut)
+    const goalButtons = document.querySelectorAll('.s-goal-btn');
+    goalButtons.forEach(function(button) {
+      button.addEventListener('click', function() {
+        const goal = button.getAttribute('data-goal');
+        document.getElementById('input-goal').value = goal;
+
+        // Change label text based on goal
+        const dietLabel = document.getElementById('s-diet-kg-label');
+        if (goal === 'bulk') {
+          dietLabel.textContent = 'How much weight to gain (kg)?';
+        } else {
+          dietLabel.textContent = 'How much weight to lose (kg)?';
+        }
+
+        // Highlight selected goal button
+        goalButtons.forEach(function(btn) {
+          if (btn.getAttribute('data-goal') === goal) {
+            btn.className = 's-goal-btn p-4 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center gap-3 min-h-[60px] transition-all';
+          } else {
+            btn.className = 's-goal-btn p-4 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface flex items-center justify-center gap-3 min-h-[60px] transition-all';
+          }
         });
       });
+    });
 
-      document.querySelectorAll('.s-plan-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          state.planMode = tab.id === 's-tab-workout' ? 'workout' : 'diet';
-          document.querySelectorAll('.s-plan-tab').forEach((t) => {
-            const active = t === tab;
-            t.setAttribute('aria-selected', active ? 'true' : 'false');
-            t.setAttribute('tabindex', active ? '0' : '-1');
-            t.className = active
-              ? 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all'
-              : 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
-          });
-          const wPanel = document.getElementById('s-panel-workout');
-          const dPanel = document.getElementById('s-panel-diet');
-          wPanel.hidden = state.planMode !== 'workout';
-          dPanel.hidden = state.planMode !== 'diet';
-          wPanel.classList.toggle('hidden', state.planMode !== 'workout');
-          dPanel.classList.toggle('hidden', state.planMode !== 'diet');
-          render();
+    // 3. Handle Plan Mode tab (Workout vs Diet Plan)
+    const workoutTab = document.getElementById('s-tab-workout');
+    const dietTab = document.getElementById('s-tab-diet');
+    const workoutPanel = document.getElementById('s-panel-workout');
+    const dietPanel = document.getElementById('s-panel-diet');
+
+    workoutTab.addEventListener('click', function() {
+      document.getElementById('input-plan-mode').value = 'workout';
+      workoutTab.className = 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all';
+      dietTab.className = 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
+      workoutPanel.classList.remove('hidden');
+      dietPanel.classList.add('hidden');
+    });
+
+    dietTab.addEventListener('click', function() {
+      document.getElementById('input-plan-mode').value = 'diet';
+      dietTab.className = 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all';
+      workoutTab.className = 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
+      dietPanel.classList.remove('hidden');
+      workoutPanel.classList.add('hidden');
+    });
+
+    // 4. Handle Workout Split buttons (Pull / Push / Legs / Arms)
+    const splitButtons = document.querySelectorAll('.s-split-btn');
+    splitButtons.forEach(function(button) {
+      button.addEventListener('click', function() {
+        const split = button.getAttribute('data-split');
+        document.getElementById('input-split').value = split;
+
+        // Highlight selected split button
+        splitButtons.forEach(function(btn) {
+          if (btn.getAttribute('data-split') === split) {
+            btn.className = 's-split-btn py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all';
+          } else {
+            btn.className = 's-split-btn py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all';
+          }
         });
       });
-
-      document.querySelectorAll('.s-split-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.split = btn.dataset.split;
-          document.querySelectorAll('.s-split-btn').forEach((b) => {
-            const active = b.dataset.split === state.split;
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-            b.className = active
-              ? 's-split-btn py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all'
-              : 's-split-btn py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all';
-          });
-          render();
-        });
-      });
-
-      render();
-    })();
+    });
   </script>
 </body>
 </html>

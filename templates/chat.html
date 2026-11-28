@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased h-screen flex flex-col overflow-hidden">
+  
+  <!-- Top Navigation Header -->
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-4 py-3 z-10">
     <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -25,6 +27,7 @@
         </div>
       </div>
 
+      <!-- Badges showing active user stats -->
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-primary/10 text-light-primary border border-light-primary/20 capitalize">
           {{ profile.goal }}
@@ -45,7 +48,10 @@
     </div>
   </header>
 
+  <!-- Main Chat Container -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 flex flex-col min-h-0">
+    
+    <!-- Chat Messages Scroll Area -->
     <div id="chat-messages" class="flex-1 overflow-y-auto space-y-4 py-4 pr-1">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm">
@@ -56,11 +62,13 @@
       </div>
     </div>
 
+    <!-- Typing Indicator -->
     <div id="typing-indicator" class="hidden items-center gap-2 text-xs text-light-on-surface-variant px-12 pb-2">
       <span class="w-2 h-2 rounded-full bg-light-primary animate-pulse"></span>
       <span>GymHelper is typing...</span>
     </div>
 
+    <!-- Pinned Input Form -->
     <div class="flex-shrink-0 pt-2 pb-6 sm:pb-8 w-full">
       <form id="chat-form" class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-3 shadow-md focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all min-h-[56px] sm:min-h-[62px]">
         <input 
@@ -82,90 +90,104 @@
     </div>
   </main>
 
+  <!-- Beginner-friendly JavaScript -->
   <script>
-    (function () {
-      const messagesContainer = document.getElementById('chat-messages');
-      const chatForm = document.getElementById('chat-form');
-      const userInput = document.getElementById('user-input');
-      const sendBtn = document.getElementById('send-btn');
-      const typingIndicator = document.getElementById('typing-indicator');
-      const initialBubble = document.getElementById('initial-coach-bubble');
+    // Grab HTML elements by ID
+    const messagesBox = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const initialBubble = document.getElementById('initial-coach-bubble');
 
-      if (initialBubble && initialBubble.dataset.raw) {
-        initialBubble.innerHTML = (typeof marked !== 'undefined' && marked.parse)
-          ? marked.parse(initialBubble.dataset.raw)
-          : initialBubble.dataset.raw;
+    // 1. Format the first welcome message on page load using marked
+    if (initialBubble) {
+      const rawText = initialBubble.getAttribute('data-raw');
+      initialBubble.innerHTML = marked.parse(rawText);
+    }
+
+    // 2. Helper function to scroll to the newest message at the bottom
+    function scrollToBottom() {
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    // 3. Helper function to append a message bubble on screen
+    function addMessage(sender, text) {
+      const row = document.createElement('div');
+      
+      if (sender === 'user') {
+        // User message on the right
+        row.className = 'flex items-start justify-end gap-3';
+        const bubble = document.createElement('div');
+        bubble.className = 'user-msg-bubble px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed whitespace-pre-wrap';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+      } else {
+        // Coach message on the left with avatar
+        row.className = 'flex items-start gap-3';
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm';
+        avatar.textContent = 'GH';
+        row.appendChild(avatar);
+
+        const bubble = document.createElement('div');
+        bubble.className = 'coach-msg-bubble coach-content px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed';
+        bubble.innerHTML = marked.parse(text);
+        row.appendChild(bubble);
       }
 
-      function scrollToBottom() {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-      }
+      messagesBox.appendChild(row);
+      scrollToBottom();
+    }
 
-      function appendMessage(sender, text) {
-        const msgWrapper = document.createElement('div');
-        msgWrapper.className = sender === 'user' ? 'flex items-start justify-end gap-3' : 'flex items-start gap-3';
+    // 4. Handle sending a message when the user submits
+    chatForm.addEventListener('submit', async function(e) {
+      e.preventDefault(); // Stop page from refreshing
+      
+      const messageText = userInput.value.trim();
+      if (!messageText) return;
 
-        if (sender === 'coach') {
-          const avatar = document.createElement('div');
-          avatar.className = 'w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm';
-          avatar.textContent = 'GH';
-          msgWrapper.appendChild(avatar);
+      // Add user message to screen
+      addMessage('user', messageText);
+      userInput.value = '';
+      
+      // Temporarily disable input while AI responds
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+      typingIndicator.classList.remove('hidden');
+      typingIndicator.classList.add('flex');
+      scrollToBottom();
 
-          const bubble = document.createElement('div');
-          bubble.className = 'coach-msg-bubble coach-content px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed';
-          bubble.innerHTML = (typeof marked !== 'undefined' && marked.parse) ? marked.parse(text) : text;
-          msgWrapper.appendChild(bubble);
+      try {
+        // Send message to Python backend (/api/chat)
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: messageText })
+        });
+        
+        const result = await response.json();
+        typingIndicator.classList.add('hidden');
+        typingIndicator.classList.remove('flex');
+
+        if (result && result.response) {
+          addMessage('coach', result.response);
         } else {
-          const bubble = document.createElement('div');
-          bubble.className = 'user-msg-bubble px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed whitespace-pre-wrap';
-          bubble.textContent = text;
-          msgWrapper.appendChild(bubble);
+          addMessage('coach', 'Sorry, I could not answer that. Please try again.');
         }
-
-        messagesContainer.appendChild(msgWrapper);
-        scrollToBottom();
+      } catch (err) {
+        typingIndicator.classList.add('hidden');
+        typingIndicator.classList.remove('flex');
+        addMessage('coach', 'Connection error. Please check your internet and try again.');
       }
 
-      chatForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const text = userInput.value.trim();
-        if (!text) return;
-
-        appendMessage('user', text);
-        userInput.value = '';
-        userInput.disabled = true;
-        sendBtn.disabled = true;
-        typingIndicator.classList.remove('hidden');
-        typingIndicator.classList.add('flex');
-        scrollToBottom();
-
-        try {
-          const res = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text })
-          });
-          const data = await res.json();
-          typingIndicator.classList.add('hidden');
-          typingIndicator.classList.remove('flex');
-
-          if (data && data.response) {
-            appendMessage('coach', data.response);
-          } else {
-            appendMessage('coach', 'Sorry, I encountered an issue. Please ask again.');
-          }
-        } catch (err) {
-          typingIndicator.classList.add('hidden');
-          typingIndicator.classList.remove('flex');
-          appendMessage('coach', 'Connection error. Please try again.');
-        } finally {
-          userInput.disabled = false;
-          sendBtn.disabled = false;
-          userInput.focus();
-          scrollToBottom();
-        }
-      });
-    })();
+      // Re-enable input for the next message
+      userInput.disabled = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+      scrollToBottom();
+    });
   </script>
 </body>
 </html>
