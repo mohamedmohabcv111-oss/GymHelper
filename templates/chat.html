@@ -84,6 +84,8 @@
     </div>
   </main>
 
+  <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
+
   <script>
     const messagesBox = document.getElementById('chat-messages');
     const chatForm = document.getElementById('chat-form');
@@ -91,19 +93,7 @@
     const sendBtn = document.getElementById('send-btn');
     const typingIndicator = document.getElementById('typing-indicator');
     const initialBubble = document.getElementById('initial-coach-bubble');
-
-    const clientProfile = {
-      weight: {{ profile.weight|tojson }},
-      height: {{ profile.height|tojson }},
-      age: {{ profile.age|tojson }},
-      sex: {{ profile.sex|tojson }},
-      goal: {{ profile.goal|tojson }},
-      plan_mode: {{ profile.plan_mode|tojson }},
-      split: {{ profile.split|tojson }},
-      target_kg: {{ profile.target_kg|tojson }},
-      target_days: {{ profile.target_days|tojson }},
-      bmi: {{ profile.bmi|tojson }}
-    };
+    const clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
 
     if (initialBubble) {
       const rawText = initialBubble.getAttribute('data-raw');
