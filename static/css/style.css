@@ -22,8 +22,14 @@
     transition: all 150ms ease-in-out;
 }
 
-input:focus, textarea:focus {
-    outline: none;
+input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    -webkit-box-shadow: none !important;
+    --tw-ring-offset-shadow: none !important;
+    --tw-ring-shadow: none !important;
+    --tw-ring-color: transparent !important;
 }
 
 .tabular-nums {
