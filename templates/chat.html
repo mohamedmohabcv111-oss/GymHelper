@@ -11,7 +11,6 @@
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased h-screen flex flex-col overflow-hidden">
   
-  <!-- Top Navigation Header -->
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-4 py-3 z-10">
     <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -27,7 +26,6 @@
         </div>
       </div>
 
-      <!-- Badges showing active user stats -->
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-primary/10 text-light-primary border border-light-primary/20 capitalize">
           {{ profile.goal }}
@@ -48,10 +46,8 @@
     </div>
   </header>
 
-  <!-- Main Chat Container -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 flex flex-col min-h-0">
     
-    <!-- Chat Messages Scroll Area -->
     <div id="chat-messages" class="flex-1 overflow-y-auto space-y-4 py-4 pr-1">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-xs flex-shrink-0 shadow-sm">
@@ -62,13 +58,11 @@
       </div>
     </div>
 
-    <!-- Typing Indicator -->
     <div id="typing-indicator" class="hidden items-center gap-2 text-xs text-light-on-surface-variant px-12 pb-2">
       <span class="w-2 h-2 rounded-full bg-light-primary animate-pulse"></span>
       <span>GymHelper is typing...</span>
     </div>
 
-    <!-- Pinned Input Form -->
     <div class="flex-shrink-0 pt-2 pb-6 sm:pb-8 w-full">
       <form id="chat-form" class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-3 shadow-md focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all min-h-[56px] sm:min-h-[62px]">
         <input 
@@ -90,9 +84,7 @@
     </div>
   </main>
 
-  <!-- Beginner-friendly JavaScript -->
   <script>
-    // Grab HTML elements by ID
     const messagesBox = document.getElementById('chat-messages');
     const chatForm = document.getElementById('chat-form');
     const userInput = document.getElementById('user-input');
@@ -100,30 +92,25 @@
     const typingIndicator = document.getElementById('typing-indicator');
     const initialBubble = document.getElementById('initial-coach-bubble');
 
-    // 1. Format the first welcome message on page load using marked
     if (initialBubble) {
       const rawText = initialBubble.getAttribute('data-raw');
       initialBubble.innerHTML = marked.parse(rawText);
     }
 
-    // 2. Helper function to scroll to the newest message at the bottom
     function scrollToBottom() {
       messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
-    // 3. Helper function to append a message bubble on screen
     function addMessage(sender, text) {
       const row = document.createElement('div');
       
       if (sender === 'user') {
-        // User message on the right
         row.className = 'flex items-start justify-end gap-3';
         const bubble = document.createElement('div');
         bubble.className = 'user-msg-bubble px-5 py-3.5 max-w-[85%] sm:max-w-[80%] shadow-sm text-sm sm:text-base leading-relaxed whitespace-pre-wrap';
         bubble.textContent = text;
         row.appendChild(bubble);
       } else {
-        // Coach message on the left with avatar
         row.className = 'flex items-start gap-3';
         
         const avatar = document.createElement('div');
@@ -141,18 +128,15 @@
       scrollToBottom();
     }
 
-    // 4. Handle sending a message when the user submits
     chatForm.addEventListener('submit', async function(e) {
-      e.preventDefault(); // Stop page from refreshing
+      e.preventDefault();
       
       const messageText = userInput.value.trim();
       if (!messageText) return;
 
-      // Add user message to screen
       addMessage('user', messageText);
       userInput.value = '';
       
-      // Temporarily disable input while AI responds
       userInput.disabled = true;
       sendBtn.disabled = true;
       typingIndicator.classList.remove('hidden');
@@ -160,7 +144,6 @@
       scrollToBottom();
 
       try {
-        // Send message to Python backend (/api/chat)
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -182,7 +165,6 @@
         addMessage('coach', 'Connection error. Please check your internet and try again.');
       }
 
-      // Re-enable input for the next message
       userInput.disabled = false;
       sendBtn.disabled = false;
       userInput.focus();

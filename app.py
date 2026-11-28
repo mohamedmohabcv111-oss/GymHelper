@@ -4,15 +4,12 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
-# Step 1: Load environment variables (like GROQ_API_KEY from .env)
 load_dotenv()
 
-# Step 2: Create our Flask website application
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'my-simple-gym-secret-key')
 
 
-# Step 3: Helper function to connect to the Groq AI
 def get_ai_model():
     api_key = os.getenv('GROQ_API_KEY')
     return ChatGroq(
@@ -22,7 +19,6 @@ def get_ai_model():
     )
 
 
-# Step 4: Helper function to create instructions for the AI coach
 def create_coach_instructions(profile):
     weight = profile.get('weight')
     height = profile.get('height')
@@ -35,13 +31,11 @@ def create_coach_instructions(profile):
     target_days = profile.get('target_days')
     bmi = profile.get('bmi')
 
-    # What the user wants to focus on
     if plan_mode == 'workout':
         focus = f"The user wants to {goal.upper()} using a {split.upper()} workout split. Give expert advice on exercises, sets, reps, and form."
     else:
         focus = f"The user wants to {goal.upper()} using a diet plan, aiming to change {target_kg} kg in {target_days} days. Give expert advice on meals, calories, and macros."
 
-    # Instructions telling the AI how to behave
     instructions = f"""You are GymHelper, an expert fitness coach and nutritionist.
 Here is the client's information:
 - Sex: {sex}
@@ -66,16 +60,13 @@ IMPORTANT RULES:
     return instructions
 
 
-# Step 5: Home page route (shows the stats form)
 @app.route('/')
 def home():
     return render_template('index.html')
 
 
-# Step 6: Form submit route (saves the user stats, then sends user to chat)
 @app.route('/submit', methods=['POST'])
 def submit():
-    # Read the values submitted from the HTML form
     weight = float(request.form.get('weight', 75))
     height = float(request.form.get('height', 178))
     age = int(request.form.get('age', 25))
@@ -86,11 +77,9 @@ def submit():
     target_kg = request.form.get('target_kg', type=float)
     target_days = request.form.get('target_days', type=int)
 
-    # Calculate BMI: weight in kg / (height in meters squared)
     height_in_meters = height / 100
     bmi = round(weight / (height_in_meters * height_in_meters), 1)
 
-    # Save the user info in a simple dictionary
     user_profile = {
         'weight': weight,
         'height': height,
@@ -104,24 +93,19 @@ def submit():
         'bmi': bmi
     }
 
-    # Store in session (Flask's temporary memory for this user)
     session['user_profile'] = user_profile
     session['chat_history'] = []
 
-    # Redirect to the chat page
     return redirect(url_for('chat'))
 
 
-# Step 7: Chat page route (shows the chat screen)
 @app.route('/chat')
 def chat():
     profile = session.get('user_profile')
 
-    # If the user visits /chat without filling the form first, send them home
     if not profile:
         return redirect(url_for('home'))
 
-    # Create the first welcome message based on their choice
     if profile['plan_mode'] == 'workout':
         welcome_message = (
             f"Hey there! I am GymHelper, your personal fitness coach. I have your profile loaded and ready:\n\n"
@@ -142,25 +126,21 @@ def chat():
     return render_template('chat.html', profile=profile, initial_message=welcome_message)
 
 
-# Step 8: API chat route (receives user message, calls Groq AI, returns AI answer)
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
     profile = session.get('user_profile')
     if not profile:
         return jsonify({'error': 'Profile not found'}), 400
 
-    # Get the text message sent by JavaScript
     data = request.get_json() or {}
     user_message = data.get('message', '').strip()
 
     if not user_message:
         return jsonify({'error': 'Message was empty'}), 400
 
-    # Prepare message list for LangChain
     instructions = create_coach_instructions(profile)
     messages = [SystemMessage(content=instructions)]
 
-    # Add past conversation history (up to last 10 messages)
     chat_history = session.get('chat_history', [])
     for item in chat_history[-10:]:
         if item['role'] == 'user':
@@ -168,28 +148,23 @@ def api_chat():
         else:
             messages.append(AIMessage(content=item['content']))
 
-    # Add current user message
     messages.append(HumanMessage(content=user_message))
 
-    # Ask the Groq AI
     try:
         model = get_ai_model()
         result = model.invoke(messages)
         ai_reply = result.content.replace('***', '')
 
-        # Save to history
         chat_history.append({'role': 'user', 'content': user_message})
         chat_history.append({'role': 'assistant', 'content': ai_reply})
         session['chat_history'] = chat_history
         session.modified = True
 
-        # Send answer back to browser
         return jsonify({'response': ai_reply})
 
     except Exception as error:
         return jsonify({'error': str(error)}), 500
 
 
-# Run website when starting python app.py
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
