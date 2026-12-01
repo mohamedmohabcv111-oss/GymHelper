@@ -1,10 +1,16 @@
 .env
 .env.*
+!.env.example
 venv/
 .venv/
 env/
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
+.coverage
+.vercel/
 .DS_Store
 Thumbs.db
+PROJECT_CONTEXT.md
+GYMHELPER_AI_FEATURES.md

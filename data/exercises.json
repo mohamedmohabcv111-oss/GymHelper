@@ -1,0 +1,37 @@
+[
+  {"name": "Barbell back squat", "split": "full_body", "muscle": "quads & glutes", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Flat barbell bench press", "split": "full_body", "muscle": "chest & triceps", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Bent-over barbell row", "split": "full_body", "muscle": "back & biceps", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Romanian deadlift", "split": "full_body", "muscle": "hamstrings & glutes", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Dumbbell overhead press", "split": "full_body", "muscle": "shoulders", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Lat pulldown", "split": "full_body", "muscle": "lats & upper back", "equipment": "cable", "level": "beginner"},
+  {"name": "Plank hold", "split": "full_body", "muscle": "core", "equipment": "bodyweight", "level": "beginner"},
+
+  {"name": "Lat pulldown", "split": "pull", "muscle": "lats", "equipment": "cable", "level": "beginner"},
+  {"name": "Barbell row", "split": "pull", "muscle": "mid-back", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Seated cable row", "split": "pull", "muscle": "mid-back & lats", "equipment": "cable", "level": "beginner"},
+  {"name": "Pull-ups", "split": "pull", "muscle": "lats & biceps", "equipment": "bodyweight", "level": "intermediate"},
+  {"name": "Face pulls", "split": "pull", "muscle": "rear delts & upper back", "equipment": "cable", "level": "beginner"},
+  {"name": "Dumbbell bicep curl", "split": "pull", "muscle": "biceps", "equipment": "dumbbell", "level": "beginner"},
+
+  {"name": "Flat barbell bench press", "split": "push", "muscle": "chest", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Incline dumbbell press", "split": "push", "muscle": "upper chest", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Overhead barbell press", "split": "push", "muscle": "shoulders", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Dumbbell lateral raise", "split": "push", "muscle": "side delts", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Cable chest fly", "split": "push", "muscle": "chest", "equipment": "cable", "level": "beginner"},
+  {"name": "Rope tricep pushdown", "split": "push", "muscle": "triceps", "equipment": "cable", "level": "beginner"},
+
+  {"name": "Barbell back squat", "split": "legs", "muscle": "quads & glutes", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Romanian deadlift", "split": "legs", "muscle": "hamstrings & glutes", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Leg press", "split": "legs", "muscle": "quads", "equipment": "machine", "level": "beginner"},
+  {"name": "Walking lunges", "split": "legs", "muscle": "quads & glutes", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Seated leg curl", "split": "legs", "muscle": "hamstrings", "equipment": "machine", "level": "beginner"},
+  {"name": "Standing calf raise", "split": "legs", "muscle": "calves", "equipment": "machine", "level": "beginner"},
+
+  {"name": "Barbell curl", "split": "arms", "muscle": "biceps", "equipment": "barbell", "level": "beginner"},
+  {"name": "Incline dumbbell curl", "split": "arms", "muscle": "biceps", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Hammer curl", "split": "arms", "muscle": "brachialis & forearms", "equipment": "dumbbell", "level": "beginner"},
+  {"name": "Close-grip bench press", "split": "arms", "muscle": "triceps", "equipment": "barbell", "level": "intermediate"},
+  {"name": "Overhead cable tricep extension", "split": "arms", "muscle": "triceps", "equipment": "cable", "level": "beginner"}
+]
+

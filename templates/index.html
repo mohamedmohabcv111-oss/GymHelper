@@ -24,7 +24,7 @@
         <input type="hidden" name="sex" id="input-sex" value="male">
         <input type="hidden" name="goal" id="input-goal" value="bulk">
         <input type="hidden" name="plan_mode" id="input-plan-mode" value="workout">
-        <input type="hidden" name="split" id="input-split" value="pull">
+        <input type="hidden" name="split" id="input-split" value="full_body">
 
         <section aria-labelledby="simple-step-1" class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
           <div class="flex items-center gap-3">
@@ -60,6 +60,17 @@
               </div>
             </div>
           </div>
+
+          <label class="flex flex-col gap-2">
+            <span class="font-headline text-sm font-semibold text-light-on-surface">Activity Level</span>
+            <select id="s-activity" name="activity_level" class="w-full px-4 py-3 min-h-[48px] rounded-xl bg-light-surface border border-light-outline-variant font-body text-base text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-all">
+              <option value="sedentary">Sedentary (desk job, little exercise)</option>
+              <option value="light">Light (1–2 workouts/week)</option>
+              <option value="moderate" selected>Moderate (3–4 workouts/week)</option>
+              <option value="active">Active (5–6 workouts/week)</option>
+              <option value="very_active">Very Active (daily intense training / physical job)</option>
+            </select>
+          </label>
         </section>
 
         <section aria-labelledby="simple-step-2" class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
@@ -99,8 +110,11 @@
           </div>
 
           <div id="s-panel-workout" role="tabpanel" class="flex flex-col gap-4 pt-1">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              <button type="button" data-split="pull" aria-pressed="true" class="s-split-btn py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
+              <button type="button" data-split="full_body" aria-pressed="true" class="s-split-btn col-span-2 sm:col-span-1 py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all">
+                <span>Full Body</span>
+              </button>
+              <button type="button" data-split="pull" aria-pressed="false" class="s-split-btn py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all">
                 <span>Pull</span>
               </button>
               <button type="button" data-split="push" aria-pressed="false" class="s-split-btn py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all">
@@ -147,11 +161,11 @@
         document.getElementById('input-sex').value = choice;
 
         sexButtons.forEach(function(btn) {
-          if (btn.getAttribute('data-sex') === choice) {
-            btn.className = 's-sex-btn rounded-lg bg-light-primary text-light-on-primary font-headline text-sm font-medium transition-all';
-          } else {
-            btn.className = 's-sex-btn rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-medium transition-all';
-          }
+          const active = btn.getAttribute('data-sex') === choice;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-sex-btn rounded-lg bg-light-primary text-light-on-primary font-headline text-sm font-medium transition-all'
+            : 's-sex-btn rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-medium transition-all';
         });
       });
     });
@@ -163,18 +177,16 @@
         document.getElementById('input-goal').value = goal;
 
         const dietLabel = document.getElementById('s-diet-kg-label');
-        if (goal === 'bulk') {
-          dietLabel.textContent = 'How much weight to gain (kg)?';
-        } else {
-          dietLabel.textContent = 'How much weight to lose (kg)?';
-        }
+        dietLabel.textContent = goal === 'bulk'
+          ? 'How much weight to gain (kg)?'
+          : 'How much weight to lose (kg)?';
 
         goalButtons.forEach(function(btn) {
-          if (btn.getAttribute('data-goal') === goal) {
-            btn.className = 's-goal-btn p-4 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center gap-3 min-h-[60px] transition-all';
-          } else {
-            btn.className = 's-goal-btn p-4 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface flex items-center justify-center gap-3 min-h-[60px] transition-all';
-          }
+          const active = btn.getAttribute('data-goal') === goal;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-goal-btn p-4 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center gap-3 min-h-[60px] transition-all'
+            : 's-goal-btn p-4 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface flex items-center justify-center gap-3 min-h-[60px] transition-all';
         });
       });
     });
@@ -184,21 +196,25 @@
     const workoutPanel = document.getElementById('s-panel-workout');
     const dietPanel = document.getElementById('s-panel-diet');
 
-    workoutTab.addEventListener('click', function() {
-      document.getElementById('input-plan-mode').value = 'workout';
-      workoutTab.className = 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all';
-      dietTab.className = 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
-      workoutPanel.classList.remove('hidden');
-      dietPanel.classList.add('hidden');
-    });
+    function setPlanMode(mode) {
+      const isWorkout = mode === 'workout';
+      document.getElementById('input-plan-mode').value = mode;
+      workoutTab.setAttribute('aria-selected', String(isWorkout));
+      dietTab.setAttribute('aria-selected', String(!isWorkout));
+      workoutTab.className = isWorkout
+        ? 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all'
+        : 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
+      dietTab.className = !isWorkout
+        ? 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all'
+        : 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
+      workoutPanel.hidden = !isWorkout;
+      dietPanel.hidden = isWorkout;
+      workoutPanel.classList.toggle('hidden', !isWorkout);
+      dietPanel.classList.toggle('hidden', isWorkout);
+    }
 
-    dietTab.addEventListener('click', function() {
-      document.getElementById('input-plan-mode').value = 'diet';
-      dietTab.className = 's-plan-tab px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-headline text-sm font-semibold transition-all';
-      workoutTab.className = 's-plan-tab px-6 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-lowest font-headline text-sm font-semibold transition-all';
-      dietPanel.classList.remove('hidden');
-      workoutPanel.classList.add('hidden');
-    });
+    workoutTab.addEventListener('click', function() { setPlanMode('workout'); });
+    dietTab.addEventListener('click', function() { setPlanMode('diet'); });
 
     const splitButtons = document.querySelectorAll('.s-split-btn');
     splitButtons.forEach(function(button) {
@@ -207,11 +223,12 @@
         document.getElementById('input-split').value = split;
 
         splitButtons.forEach(function(btn) {
-          if (btn.getAttribute('data-split') === split) {
-            btn.className = 's-split-btn py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all';
-          } else {
-            btn.className = 's-split-btn py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all';
-          }
+          const active = btn.getAttribute('data-split') === split;
+          const spanClass = btn.getAttribute('data-split') === 'full_body' ? 'col-span-2 sm:col-span-1 ' : '';
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-split-btn ' + spanClass + 'py-4 px-3 rounded-xl border-2 border-light-primary bg-light-tertiary-container text-light-on-tertiary-container font-headline text-base font-semibold transition-all'
+            : 's-split-btn ' + spanClass + 'py-4 px-3 rounded-xl border-2 border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-headline text-base font-semibold transition-all';
         });
       });
     });
