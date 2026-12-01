@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GymHelper — Live Coach</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased h-screen flex flex-col overflow-hidden w-full max-w-full">
+<body class="bg-light-surface text-light-on-surface font-body antialiased h-[100dvh] flex flex-col overflow-hidden w-full max-w-full">
   
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-3 sm:px-4 py-2.5 sm:py-3 z-10 w-full">
     <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
@@ -32,14 +33,14 @@
         </span>
         {% if profile.plan_mode == 'workout' %}
         <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
-          {{ profile.split }}
+          {{ profile.split.replace('_', ' ') }}
         </span>
         {% else %}
         <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
           {{ profile.target_kg }}kg/{{ profile.target_days }}d
         </span>
         {% endif %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
+        <span id="badge-weight" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
           {{ profile.weight }}kg
         </span>
       </div>
@@ -93,18 +94,24 @@
     const sendBtn = document.getElementById('send-btn');
     const typingIndicator = document.getElementById('typing-indicator');
     const initialBubble = document.getElementById('initial-coach-bubble');
-    const clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
+    const weightBadge = document.getElementById('badge-weight');
+    let clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
+
+    function renderMarkdown(text) {
+      const html = marked.parse(text || '');
+      return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+    }
 
     if (initialBubble) {
       const rawText = initialBubble.getAttribute('data-raw');
-      initialBubble.innerHTML = marked.parse(rawText);
+      initialBubble.innerHTML = renderMarkdown(rawText);
     }
 
     function scrollToBottom() {
       messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
-    function addMessage(sender, text) {
+    function addMessage(sender, text, trace = []) {
       const row = document.createElement('div');
       row.className = sender === 'user' 
         ? 'flex items-start justify-end gap-2.5 sm:gap-3 w-full max-w-full' 
@@ -116,10 +123,26 @@
         avatar.textContent = 'GH';
         row.appendChild(avatar);
 
+        const col = document.createElement('div');
+        col.className = 'flex flex-col gap-1.5 max-w-[88%] sm:max-w-[80%] min-w-0';
+
+        if (Array.isArray(trace) && trace.length > 0) {
+          const traceRow = document.createElement('div');
+          traceRow.className = 'flex flex-wrap gap-1';
+          trace.forEach(function(step) {
+            const chip = document.createElement('span');
+            chip.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant';
+            chip.textContent = step;
+            traceRow.appendChild(chip);
+          });
+          col.appendChild(traceRow);
+        }
+
         const bubble = document.createElement('div');
-        bubble.className = 'coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed';
-        bubble.innerHTML = marked.parse(text);
-        row.appendChild(bubble);
+        bubble.className = 'coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 w-full min-w-0 shadow-sm text-xs sm:text-base leading-relaxed';
+        bubble.innerHTML = renderMarkdown(text);
+        col.appendChild(bubble);
+        row.appendChild(col);
       } else {
         const bubble = document.createElement('div');
         bubble.className = 'user-msg-bubble px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed whitespace-pre-wrap';
@@ -157,8 +180,15 @@
         typingIndicator.classList.add('hidden');
         typingIndicator.classList.remove('flex');
 
+        if (result && result.profile) {
+          clientProfile = result.profile;
+          if (weightBadge) {
+            weightBadge.textContent = clientProfile.weight + 'kg';
+          }
+        }
+
         if (result && result.response) {
-          addMessage('coach', result.response);
+          addMessage('coach', result.response, result.trace || []);
         } else if (result && result.error) {
           addMessage('coach', result.error);
         } else {

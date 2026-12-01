@@ -1,0 +1,307 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from langchain_core.messages import AIMessage
+
+import app as gym_app
+from agent import rag
+from agent.loop import run_agent
+from agent.tools import build_tools, safety, targets
+
+
+def _base_profile(**overrides):
+    profile = {
+        "weight": 75.0,
+        "height": 178.0,
+        "age": 25,
+        "sex": "male",
+        "activity_level": "moderate",
+        "goal": "cut",
+        "plan_mode": "diet",
+        "split": "full_body",
+        "target_kg": 4.0,
+        "target_days": 60,
+        "bmi": 23.7,
+    }
+    profile.update(overrides)
+    return profile
+
+
+class TestAgentTools(unittest.TestCase):
+    def test_targets_male_female_and_activity(self):
+        male = _base_profile(goal="bulk", target_kg=None, target_days=None, activity_level="moderate")
+        t_male = targets(male)
+        # BMR = 10*75 + 6.25*178 - 5*25 + 5 = 1742.5 -> 1742; TDEE = 1742.5 * 1.55 = 2700.875
+        self.assertEqual(t_male["bmr"], 1742)
+        self.assertEqual(t_male["tdee"], 2701)
+        self.assertEqual(t_male["kcal"], 2951)
+        self.assertEqual(t_male["protein"], 135)
+
+        female = _base_profile(sex="female", goal="cut", target_kg=None, target_days=None, activity_level="sedentary")
+        t_female = targets(female)
+        self.assertLess(t_female["bmr"], t_male["bmr"])
+        self.assertLess(t_female["kcal"], t_female["tdee"])
+
+    def test_safety_under_18(self):
+        teen = _base_profile(age=16)
+        check = safety(teen)
+        self.assertFalse(check["safe"])
+        self.assertTrue(any("Under 18" in msg for msg in check["problems"]))
+
+        tools = {t.name: t for t in build_tools(teen)}
+        calc_res = tools["calculate_targets"].invoke({})
+        self.assertFalse(calc_res["safe"])
+        val_res = tools["validate_plan"].invoke({"items": [{"food_id": "chicken_breast", "grams": 200}]})
+        self.assertFalse(val_res["safe"])
+
+    def test_safety_lose_10kg_in_14_days(self):
+        unsafe = _base_profile(goal="cut", target_kg=10.0, target_days=14)
+        check = safety(unsafe)
+        self.assertFalse(check["safe"])
+        self.assertTrue(any("limit" in msg for msg in check["problems"]))
+        self.assertTrue(any("BMR" in msg for msg in check["problems"]))
+
+        # Even if stored profile is safe, asking about 10 kg in 14 days via tool args is blocked.
+        safe_prof = _base_profile(goal="cut", target_kg=2.0, target_days=60)
+        tools = {t.name: t for t in build_tools(safe_prof)}
+        check_override = tools["check_goal_safety"].invoke({"target_kg": 10.0, "target_days": 14, "goal": "cut"})
+        self.assertFalse(check_override["safe"])
+
+    def test_safety_valid_goal(self):
+        prof = _base_profile(goal="cut", target_kg=4.0, target_days=60)
+        check = safety(prof)
+        self.assertTrue(check["safe"])
+        self.assertEqual(check["problems"], [])
+
+    def test_search_exercises_includes_full_body(self):
+        tools = {t.name: t for t in build_tools(_base_profile(split="full_body"))}
+        for split_query in ("full_body", "full body", "pull", "push", "legs", "arms"):
+            res = tools["search_exercises"].invoke({"split": split_query})
+            self.assertGreaterEqual(len(res), 5, f"Expected exercises for {split_query}")
+
+    def test_validate_plan_pass_and_fail(self):
+        prof = _base_profile(goal="cut", target_kg=4.0, target_days=60)
+        goal = targets(prof)
+        tools = {t.name: t for t in build_tools(prof)}
+
+        # Build a valid day close to goal['kcal'] (~2187 kcal) and >= 121.5g protein.
+        valid_items = [
+            {"food_id": "chicken_breast", "grams": 350},   # 577.5 kcal, 108.5g P
+            {"food_id": "white_rice", "grams": 600},       # 780 kcal, 16.2g P
+            {"food_id": "oats_dry", "grams": 150},         # 583.5 kcal, 25.35g P
+            {"food_id": "olive_oil", "grams": 28},         # 247.5 kcal, 0g P
+        ]
+        res_ok = tools["validate_plan"].invoke({"items": valid_items})
+        self.assertTrue(res_ok["valid"], f"Unexpected issues: {res_ok}")
+        self.assertEqual(res_ok["target"]["kcal"], goal["kcal"])
+
+        # Low protein & wrong calories
+        res_fail = tools["validate_plan"].invoke({"items": [{"food_id": "white_rice", "grams": 200}]})
+        self.assertFalse(res_fail["valid"])
+        self.assertEqual(len(res_fail["issues"]), 2)
+
+        # Invalid food / negative grams
+        res_bad = tools["validate_plan"].invoke({"items": [{"food_id": "unknown_food", "grams": 100}]})
+        self.assertFalse(res_bad["valid"])
+        self.assertIn("error", res_bad)
+
+        res_neg = tools["validate_plan"].invoke({"items": [{"food_id": "chicken_breast", "grams": -10}]})
+        self.assertFalse(res_neg["valid"])
+        self.assertIn("error", res_neg)
+
+    def test_update_profile(self):
+        prof = _base_profile(weight=75.0, height=178.0)
+        tools = {t.name: t for t in build_tools(prof)}
+        res = tools["update_profile"].invoke({"weight": 80.0})
+        self.assertTrue(res["updated"])
+        self.assertEqual(prof["weight"], 80.0)
+        self.assertEqual(prof["bmi"], 25.2)
+
+        bad = tools["update_profile"].invoke({"weight": 500.0})
+        self.assertIn("error", bad)
+
+
+class FakeLLM:
+    def __init__(self, responses):
+        self._responses = list(responses)
+        self.calls = 0
+
+    def bind_tools(self, tools):
+        return self
+
+    def invoke(self, messages):
+        reply = self._responses[self.calls]
+        self.calls += 1
+        return reply
+
+
+class TestAgentLoopAndRAG(unittest.TestCase):
+    def test_run_agent_tool_flow_and_step_cap(self):
+        prof = _base_profile()
+        tools = build_tools(prof)
+
+        # Normal tool call -> final answer
+        llm = FakeLLM([
+            AIMessage(
+                content="",
+                tool_calls=[{"id": "call_1", "name": "check_goal_safety", "args": {}}],
+            ),
+            AIMessage(content="Your goal is safe!"),
+        ])
+        reply, trace = run_agent(llm, tools, [])
+        self.assertEqual(reply, "Your goal is safe!")
+        self.assertEqual(trace, ["check_goal_safety"])
+
+        # Tool error recovery (unknown tool + tool failing) then final reply
+        llm_err = FakeLLM([
+            AIMessage(
+                content="",
+                tool_calls=[{"id": "call_bad", "name": "nonexistent_tool", "args": {}}],
+            ),
+            AIMessage(content="Recovered cleanly."),
+        ])
+        reply_err, trace_err = run_agent(llm_err, tools, [])
+        self.assertEqual(reply_err, "Recovered cleanly.")
+        self.assertEqual(trace_err, ["nonexistent_tool"])
+
+        # Step cap reached
+        looping = FakeLLM([
+            AIMessage(
+                content="",
+                tool_calls=[{"id": f"c_{i}", "name": "check_goal_safety", "args": {}}]
+            )
+            for i in range(4)
+        ])
+        reply_cap, trace_cap = run_agent(looping, tools, [], max_steps=3)
+        self.assertIn("couldn't finish", reply_cap.lower())
+        self.assertEqual(len(trace_cap), 3)
+
+    def test_search_knowledge_fallback_and_vector(self):
+        # Fallback keyword search when index.json / GEMINI_API_KEY is absent
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GEMINI_API_KEY", None)
+            results = rag.search_knowledge.invoke({"query": "squat depth knees core"})
+        self.assertTrue(results)
+        self.assertEqual(results[0]["source"], "exercise_form.md")
+
+        # Vector cosine path when index.json exists and GEMINI_API_KEY is set
+        fake_chunks = [
+            {"source": "a.md", "title": "Unrelated", "text": "alpha", "vector": [1.0, 0.0]},
+            {"source": "b.md", "title": "Target", "text": "beta", "vector": [0.0, 1.0]},
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_index = Path(tmpdir) / "index.json"
+            tmp_index.write_text(json.dumps(fake_chunks), encoding="utf-8")
+            with patch.object(rag, "INDEX", tmp_index), \
+                 patch.dict(os.environ, {"GEMINI_API_KEY": "fake-key"}), \
+                 patch.object(rag, "embed", return_value=[0.0, 1.0]):
+                vec_results = rag.search_knowledge.invoke({"query": "target"})
+        self.assertEqual(vec_results[0]["source"], "b.md")
+
+
+class TestFlaskApp(unittest.TestCase):
+    def setUp(self):
+        gym_app.app.config["TESTING"] = True
+        self.client = gym_app.app.test_client()
+
+    def test_onboarding_renders_full_body_and_activity_level(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn('data-split="full_body"', html)
+        self.assertIn('name="activity_level"', html)
+
+    def test_submit_workout_full_body_and_diet_and_malformed(self):
+        # Full body workout submit
+        resp = self.client.post(
+            "/submit",
+            data={
+                "weight": "80",
+                "height": "180",
+                "age": "24",
+                "sex": "male",
+                "activity_level": "active",
+                "goal": "bulk",
+                "plan_mode": "workout",
+                "split": "full_body",
+                "target_kg": "4",
+                "target_days": "60",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn("Full Body Split", html)
+        self.assertNotIn("None", html)
+
+        # Diet submit with blank target_kg/days falls back cleanly without "None"
+        resp_diet = self.client.post(
+            "/submit",
+            data={
+                "weight": "bad",
+                "height": "0",
+                "age": "not-an-int",
+                "sex": "unknown",
+                "activity_level": "invalid",
+                "goal": "cut",
+                "plan_mode": "diet",
+                "target_kg": "",
+                "target_days": "",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(resp_diet.status_code, 200)
+        diet_html = resp_diet.get_data(as_text=True)
+        self.assertIn("4.0 kg in 60 days", diet_html)
+        self.assertNotIn("None", diet_html)
+
+    def test_api_chat_and_session_cookie_cap(self):
+        long_reply = "Plan details: " + ("x" * 2000)
+
+        def make_fake_model():
+            return FakeLLM([
+                AIMessage(
+                    content="",
+                    tool_calls=[{"id": "t1", "name": "update_profile", "args": {"weight": 78.5}}],
+                ),
+                AIMessage(content=long_reply),
+            ])
+
+        with patch.object(gym_app, "get_ai_model", side_effect=make_fake_model):
+            for i in range(8):
+                resp = self.client.post(
+                    "/api/chat",
+                    json={"message": f"Update my weight and plan #{i}"},
+                )
+                self.assertEqual(resp.status_code, 200)
+                payload = resp.get_json()
+                self.assertEqual(payload["response"], long_reply)
+                self.assertEqual(payload["trace"], ["update_profile"])
+                self.assertEqual(payload["profile"]["weight"], 78.5)
+
+        # Verify stored session cookie remains comfortably under 4 KB
+        cookie_val = self.client.get_cookie("session")
+        self.assertIsNotNone(cookie_val)
+        self.assertLess(len(cookie_val.value), 4096)
+
+    def test_api_chat_rate_limit_429(self):
+        class RateLimitLLM:
+            def bind_tools(self, tools):
+                return self
+
+            def invoke(self, messages):
+                raise RuntimeError("Error code: 429 - rate limit exceeded")
+
+        with patch.object(gym_app, "get_ai_model", return_value=RateLimitLLM()):
+            resp = self.client.post("/api/chat", json={"message": "Build my diet"})
+        self.assertEqual(resp.status_code, 429)
+        self.assertIn("rate limit", resp.get_json()["error"].lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
+

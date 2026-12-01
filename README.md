@@ -1,40 +1,46 @@
 # GymHelper
 
-GymHelper is an AI-powered fitness and sports nutrition web platform designed to provide personalized, highly specialized coaching based on individual user biometrics and fitness targets. Built with Python, Flask, and LangChain with Groq LLM integration, the platform bridges the gap between static gym spreadsheets and interactive, real-time personal training.
+GymHelper is an AI-powered fitness and sports nutrition web platform built with Python, Flask, LangChain, Groq, and Gemini embeddings. It pairs a guided biometric onboarding flow with a tool-using AI coach and a Retrieval-Augmented Generation (RAG) sports science knowledge base.
 
 ---
 
 ## Overview
 
-Most generic fitness applications offer one-size-fits-all routines that fail to adapt to a user's exact physical stats, caloric targets, or training split preferences. 
-
-GymHelper addresses this by taking a user through a guided biometric assessment, analyzing their physical parameters (Height, Weight, Age, Biological Sex, and calculated BMI), and pairing them with a dedicated AI coach that strictly tailors its guidance to their chosen path—whether that is building muscle on a targeted Push workout split or executing a controlled caloric deficit diet plan over 60 days.
+Generic fitness apps often give unverified, one-size-fits-all advice. GymHelper collects a user's physical stats (Weight, Height, Age, Biological Sex, Activity Level, and calculated BMI) and connects them to an agentic AI coach that computes exact targets with Python tools, verifies goal safety, validates meal plans against macro and calorie targets, and cites curated training and nutrition notes.
 
 ---
 
 ## Core Capabilities
 
 ### 1. InBody Biometrics & Dynamic Goal Profiling
-- **Biometric Assessment**: Collects body weight (kg), height (cm), age, and biological sex.
-- **Automated Body Mass Index (BMI)**: Computes the user's BMI in real time to inform nutritional and training recommendations.
+- **Biometric Assessment**: Collects body weight (kg), height (cm), age, biological sex, and activity level (`sedentary`, `light`, `moderate`, `active`, `very_active`).
+- **Automated Body Mass Index (BMI)**: Computes and validates BMI server-side on submission and weight updates.
 - **Goal Trajectory Selection**:
-  - **Bulk (Hypertrophy)**: Focused on progressive overload, surplus nutrition, and muscular development.
+  - **Bulk (Hypertrophy)**: Focused on progressive overload, lean surplus nutrition, and muscular development.
   - **Cut (Fat Loss)**: Focused on sustainable caloric deficits, muscle preservation, and macro balance.
 - **Modality Customization**:
-  - **Workout Mode**: Deep specialization across specific training splits including Push, Pull, Legs, and Arms.
-  - **Diet Mode**: Calculates precise caloric adjustments and timelines based on targeted kilograms to gain or lose within a specified timeframe.
+  - **Workout Mode**: Supports **Full Body**, **Pull**, **Push**, **Legs**, and **Arms** splits.
+  - **Diet Mode**: Accepts target weight change (kg) and timeframe (days) to calculate daily calorie and macro budgets.
 
-### 2. Specialized AI Coach (GymHelper)
-- **High-Speed Inference**: Powered by Groq's high-performance LLM infrastructure (`openai/gpt-oss-120b`) via LangChain for near-instant responses.
-- **Personalized Context Injection**: The user's biometric data and chosen split are fed directly into the coach's system instructions, ensuring every answer is calibrated to their numbers.
-- **Strict Domain Guardrails**: Hardcoded rules prevent the assistant from straying into general conversation, coding, or unrelated subjects. It politely but firmly declines any inquiry outside exercise science, biomechanics, nutrition, and recovery.
-- **Markdown Text Formatting**: Automatically structures workouts, sets, reps, and dietary advice into bullet points, bold key terms, and scannable tables using Marked.js.
-- **Session Memory**: Retains conversation history so users can ask contextual follow-ups without repeating their stats.
+### 2. Agentic Plan Builder (`agent/tools.py`, `agent/loop.py`)
+- **Tool-Using Coach**: Powered by Groq (`openai/gpt-oss-120b`) via LangChain in a bounded multi-step tool loop (`run_agent`).
+- **Deterministic Math & Validation**:
+  - `calculate_targets` — Computes Mifflin-St Jeor BMR, activity-adjusted TDEE, daily calories, and protein/fat/carb targets.
+  - `check_goal_safety` — Blocks calorie plans for users under 18, flags unsafe weekly weight-change rates, and rejects sub-BMR calorie targets.
+  - `search_foods` & `search_exercises` — Queries curated JSON datasets (`data/foods.json`, `data/exercises.json`) including Full Body programming.
+  - `validate_plan` — Checks one-day meal plans against target calories (±5%) and minimum protein (≥90%) before presenting them.
+  - `update_profile` — Updates body weight and recalculates BMI mid-conversation.
+- **Visible Tool Trace**: Renders tool-call chips above coach replies in the chat UI so users can see which checks and lookups ran.
+- **Strict Domain Guardrails**: Politely declines off-topic requests outside fitness, workouts, nutrition, and recovery.
 
-### 3. Responsive, Modern User Interface
-- **Clean Decoupled Architecture**: All styling is maintained in dedicated stylesheets and theme scripts with zero inline style tags in the HTML.
-- **Mobile-First Responsiveness**: Designed to fit smartphone displays with automated word-wrapping, touch-scrollable data tables, and an anchored input bar that remains accessible regardless of chat length.
-- **Fail-Safe Serverless Operation**: Features client-side state pass-through to ensure conversational continuity even on stateless cloud platforms.
+### 3. RAG Knowledge Search (`agent/rag.py`, `knowledge/`)
+- **Grounded Reference Notes**: Searches curated Markdown notes in `knowledge/` (`exercise_form.md`, `nutrition_basics.md`, `recovery_and_progression.md`) and cites the source file.
+- **Zero-Database Serverless Index**: Uses `gemini-embedding-2` (768-dim) vectors pre-built into `data/index.json` with cosine similarity in plain Python, plus automatic keyword-overlap fallback when the index or `GEMINI_API_KEY` is unavailable.
+
+### 4. Responsive, Hardened User Interface
+- **Safe Markdown Rendering**: Parses replies with Marked.js and sanitizes HTML output with DOMPurify.
+- **Stateless Serverless Continuity**: Caps cookie-stored history under ~4 KB and passes client profile state cleanly across requests, with friendly HTTP `429` rate-limit handling.
+- **Mobile-First Layout**: Uses `100dvh` viewport height, horizontally scrollable tables, and scoped focus styles.
 
 ---
 
@@ -43,36 +49,108 @@ GymHelper addresses this by taking a user through a guided biometric assessment,
 | Layer | Technology |
 |---|---|
 | **Backend Framework** | Python 3, Flask, Jinja2 |
-| **AI Framework** | LangChain, LangChain Core, LangChain Groq |
-| **Language Model** | Groq API (`openai/gpt-oss-120b`) |
-| **Frontend** | HTML5, Tailwind CSS, Custom CSS (`style.css`), Vanilla JavaScript |
-| **Markdown Parser** | Marked.js |
-| **Deployment Runtime** | Vercel Serverless Python |
+| **AI Agent & LLM** | LangChain, LangChain Core, LangChain Groq (`openai/gpt-oss-120b`) |
+| **RAG & Embeddings** | Gemini Embeddings (`gemini-embedding-2`, 768-dim) + static JSON index (`data/index.json`) |
+| **Frontend** | HTML5, Tailwind CSS (CDN), Custom CSS (`style.css`), Vanilla JavaScript |
+| **Markdown & Security** | Marked.js + DOMPurify |
+| **Deployment Runtime** | Vercel Serverless Python (`@vercel/python`) |
+
+---
+
+## Project Structure
+
+```text
+GymHelper/
+├── app.py                     # Flask routes, profile normalization, session capping, prompt & API
+├── requirements.txt           # Python dependencies
+├── vercel.json                # Vercel serverless routing
+├── .env.example               # Template for required environment variables
+├── agent/
+│   ├── tools.py               # BMR/TDEE/macro targets, safety rules, food/exercise/plan tools
+│   ├── loop.py                # Bounded tool-calling agent loop
+│   └── rag.py                 # search_knowledge tool (Gemini embeddings + keyword fallback)
+├── data/
+│   ├── foods.json             # Nutritional values per 100 g
+│   ├── exercises.json         # Exercises across Full Body, Pull, Push, Legs, and Arms
+│   └── index.json             # Pre-computed embedding vectors for RAG
+├── knowledge/
+│   ├── exercise_form.md       # Compound & isolation lift mechanics
+│   ├── nutrition_basics.md    # Energy balance, protein, carbs, fats, hydration
+│   └── recovery_and_progression.md  # Progressive overload, volume, sleep, deloads
+├── scripts/
+│   └── build_index.py         # Builds data/index.json from knowledge/*.md
+├── static/
+│   ├── css/style.css          # Custom fonts, chat bubbles, markdown/table styling
+│   └── js/tailwind-config.js  # Custom light color palette and typography tokens
+├── templates/
+│   ├── index.html             # Biometric & goal onboarding form
+│   └── chat.html              # Live AI coaching chat portal with tool-trace chips
+└── tests/
+    └── test_gymhelper.py      # Unit & integration tests (unittest)
+```
 
 ---
 
 ## System Architecture & User Flow
 
 ```text
-User enters biometrics & goals (index.html)
+User enters biometrics, activity level & goal (index.html)
         ↓
-Flask captures parameters via POST (/submit)
+POST /submit validates inputs, computes BMI & redirects to /chat
         ↓
-Calculates BMI & constructs user profile
+User sends a message via fetch (/api/chat)
         ↓
-User is routed to live coaching portal (/chat)
+Backend loads validated profile + trimmed history + system rules
         ↓
-User sends questions via asynchronous fetch (/api/chat)
+run_agent() invokes Groq LLM with tools:
+  ├── check_goal_safety / calculate_targets / validate_plan / update_profile
+  ├── search_foods / search_exercises (data/*.json)
+  └── search_knowledge (data/index.json or knowledge/*.md fallback)
         ↓
-Backend bundles profile + memory history + strict guardrails
-        ↓
-Groq LLM generates tailored workout or diet breakdown
-        ↓
-Marked.js renders clean, formatted response on screen
+Sanitized Markdown reply & tool trace chips render in chat.html
 ```
 
 ---
 
-## Author & Project Info
+## Local Setup & Usage
 
-GymHelper was designed and developed as a modern, interactive sports science and AI coaching web application.
+1. **Create & activate a virtual environment, then install dependencies:**
+   ```powershell
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in your keys:
+   ```env
+   GROQ_API_KEY=your_groq_api_key
+   SECRET_KEY=your_random_secret_key
+   GEMINI_API_KEY=your_gemini_api_key
+   ```
+   - `GROQ_API_KEY` is required for chat inference.
+   - `GEMINI_API_KEY` is optional (required only for semantic vector search; otherwise `search_knowledge` uses keyword fallback).
+
+3. ***(Optional)* Rebuild the RAG vector index after editing `knowledge/*.md`:**
+   ```powershell
+   .\.venv\Scripts\python.exe -m scripts.build_index
+   ```
+
+4. **Run the development server:**
+   ```powershell
+   .\.venv\Scripts\python.exe app.py
+   ```
+   Open **http://127.0.0.1:5000** in your browser.
+
+---
+
+## Running Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+---
+
+## Vercel Deployment
+
+`vercel.json` routes all requests to `app.py` using `@vercel/python`. Add `GROQ_API_KEY`, `SECRET_KEY`, and (optionally) `GEMINI_API_KEY` in **Vercel Project Settings → Environment Variables**, and ensure `data/index.json` is committed for serverless RAG search.

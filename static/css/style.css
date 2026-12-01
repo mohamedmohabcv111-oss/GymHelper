@@ -22,7 +22,7 @@
     transition: all 150ms ease-in-out;
 }
 
-input, input:focus, textarea, textarea:focus, #user-input, #user-input:focus {
+#user-input, #user-input:focus {
     outline: none !important;
     box-shadow: none !important;
     border: none !important;
