@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block');
 
 .material-symbols-outlined {
@@ -22,18 +22,26 @@
     transition: all 150ms ease-in-out;
 }
 
-#user-input, #user-input:focus {
-    outline: none !important;
-    box-shadow: none !important;
-    border: none !important;
-    -webkit-box-shadow: none !important;
-    --tw-ring-offset-shadow: none !important;
-    --tw-ring-shadow: none !important;
-    --tw-ring-color: transparent !important;
+.figure {
+    font-family: "Red Hat Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+.progress-rule {
+    height: 2px;
+    background: #E3E1DC;
+}
+
+.progress-rule span {
+    display: block;
+    height: 2px;
+    width: 0;
+    background: #00668A;
+    transition: width 200ms ease-out;
 }
 
 #chat-messages::-webkit-scrollbar {
@@ -45,109 +53,171 @@
 }
 
 #chat-messages::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #CFCBC3;
     border-radius: 9999px;
 }
 
-.coach-msg-bubble {
-    background-color: #EAEEF3;
+.msg-coach {
+    max-width: 680px;
+    padding-left: 20px;
+    border-left: 2px solid #CFCBC3;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+.msg-user {
+    margin-left: auto;
+    max-width: 520px;
+}
+
+.msg-user-body {
+    background: #FAF8F5;
+    border: 1px solid #E3E1DC;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
     color: #171C20;
-    border-radius: 18px 18px 18px 4px;
     word-break: break-word;
     overflow-wrap: break-word;
-    max-width: 100%;
+    white-space: pre-wrap;
 }
 
-.user-msg-bubble {
-    background-color: #00668A;
-    color: #FFFFFF;
-    border-radius: 18px 18px 4px 18px;
-    word-break: break-word;
-    overflow-wrap: break-word;
-    max-width: 100%;
+.msg-status {
+    font-family: "Red Hat Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: #6E7980;
+    margin-bottom: 6px;
+    transition: opacity 500ms ease;
 }
 
-.coach-content {
+.working-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: #6E7980;
+    display: inline-block;
+    animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+}
+
+.thread-content {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #171C20;
     word-break: break-word;
     overflow-wrap: anywhere;
     max-width: 100%;
 }
 
-.coach-content p {
-    margin-bottom: 0.6rem;
+.thread-content p {
+    margin: 0 0 0.75em;
 }
 
-.coach-content p:last-child {
+.thread-content p:last-child {
     margin-bottom: 0;
 }
 
-.coach-content ul {
+.thread-content ul {
     list-style-type: disc;
-    margin-left: 1.25rem;
-    margin-bottom: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    margin: 0 0 0.75em 1.1em;
 }
 
-.coach-content ol {
+.thread-content ol {
     list-style-type: decimal;
-    margin-left: 1.25rem;
-    margin-bottom: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    margin: 0 0 0.75em 1.1em;
 }
 
-.coach-content li {
-    line-height: 1.5;
+.thread-content li {
+    margin-bottom: 0.35em;
     word-break: break-word;
 }
 
-.coach-content h1, 
-.coach-content h2, 
-.coach-content h3, 
-.coach-content h4 {
-    font-weight: 700;
-    margin-top: 0.75rem;
-    margin-bottom: 0.4rem;
-    color: #004965;
+.thread-content strong {
+    font-weight: 600;
+}
+
+.thread-content h1,
+.thread-content h2,
+.thread-content h3,
+.thread-content h4 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 1.1em 0 0.4em;
+    color: #171C20;
     word-break: break-word;
 }
 
-.coach-content strong {
-    font-weight: 600;
-    color: #00354A;
-}
-
-.coach-content table {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    border-collapse: collapse;
-    margin: 0.5rem 0;
-    font-size: 0.8125rem;
-    -webkit-overflow-scrolling: touch;
-}
-
-.coach-content th, 
-.coach-content td {
-    border: 1px solid #cbd5e1;
-    padding: 0.375rem 0.5rem;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.coach-content th {
-    background-color: #dbeafe;
-    font-weight: 600;
-}
-
-.coach-content pre,
-.coach-content code {
+.thread-content pre,
+.thread-content code {
+    font-family: "Red Hat Mono", ui-monospace, monospace;
+    font-size: 13px;
     max-width: 100%;
     overflow-x: auto;
     word-break: break-word;
     white-space: pre-wrap;
+}
+
+.thread-content table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.meal-list {
+    margin: 0.5em 0 1em;
+}
+
+.meal-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-top: 1px solid #E3E1DC;
+}
+
+.meal-name {
+    grid-column: 1;
+    font-size: 13px;
+    color: #6E7980;
+}
+
+.meal-food {
+    grid-column: 1;
+    font-size: 15px;
+    color: #171C20;
+}
+
+.meal-nums {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-family: "Red Hat Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: #3E484F;
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+    .meal-row {
+        grid-template-columns: 96px 1fr 120px 80px;
+        align-items: baseline;
+    }
+
+    .meal-name {
+        grid-column: 1;
+    }
+
+    .meal-food {
+        grid-column: 2;
+    }
+
+    .meal-nums {
+        grid-column: 3 / span 2;
+    }
 }
