@@ -3,87 +3,185 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GymHelper — Live Coach</title>
+  <title>GymHelper — Training Log</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased h-[100dvh] flex flex-col overflow-hidden w-full max-w-full">
-  
-  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant/60 flex-shrink-0 px-3 sm:px-4 py-2.5 sm:py-3 z-10 w-full">
-    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2">
-        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface transition-colors flex-shrink-0" title="Change Stats">
+{% set bmi_clamped = [([profile.bmi, 18] | max), 35] | min %}
+{% set bmi_pos = ((bmi_clamped - 18) / 17 * 100) | round(1) %}
+<body class="bg-panel text-ink font-sans h-[100dvh] flex overflow-hidden">
+
+  <aside class="hidden lg:flex w-[380px] shrink-0 flex-col border-r border-hairline bg-panel overflow-y-auto px-6 py-6">
+    <div class="pb-4 border-b border-hairline">
+      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Profile</p>
+    </div>
+
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Weight</span>
+      <span class="figure text-num-md" data-plan="weight">{{ profile.weight }} kg</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Height</span>
+      <span class="figure text-num-md" data-plan="height">{{ profile.height }} cm</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Age</span>
+      <span class="figure text-num-md" data-plan="age">{{ profile.age }} yr</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Sex</span>
+      <span class="text-[14px] font-medium capitalize text-ink" data-plan="sex">{{ profile.sex }}</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Activity</span>
+      <span class="text-[14px] font-medium capitalize text-ink" data-plan="activity">{{ profile.activity_level.replace('_', ' ') }}</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">Goal</span>
+      <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
+    </div>
+    <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+      <span class="text-[13px] text-ink-soft">{% if profile.plan_mode == 'workout' %}Split{% else %}Target{% endif %}</span>
+      {% if profile.plan_mode == 'workout' %}
+      <span class="text-[14px] font-medium capitalize text-ink" data-plan="focus">{{ profile.split.replace('_', ' ') }}</span>
+      {% else %}
+      <span class="figure text-num-sm text-ink" data-plan="focus">{{ profile.target_kg }} kg / {{ profile.target_days }} d</span>
+      {% endif %}
+    </div>
+
+    <div class="mt-6 pb-4 border-b border-hairline">
+      <div class="flex items-baseline justify-between">
+        <span class="text-[13px] text-ink-soft">BMI</span>
+        <span class="figure text-num-lg" data-plan="bmi">{{ profile.bmi }}</span>
+      </div>
+      <div class="relative mt-2.5 h-1 w-full bg-hairline rounded-none">
+        <div class="absolute top-[-3px] h-2.5 w-0.5 bg-ink" data-plan="bmi-marker" style="left: {{ bmi_pos }}%"></div>
+      </div>
+      <div class="mt-1.5 flex justify-between text-[11px] text-ink-faint figure">
+        <span>18</span>
+        <span>35</span>
+      </div>
+    </div>
+
+    <div class="mt-6">
+      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Daily Targets</p>
+
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Calories</span>
+        <span class="figure text-num-lg" data-plan="kcal">{{ plan.targets.kcal }} kcal</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">BMR</span>
+        <span class="figure text-num-md" data-plan="bmr">{{ plan.targets.bmr }} kcal</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">TDEE</span>
+        <span class="figure text-num-md" data-plan="tdee">{{ plan.targets.tdee }} kcal</span>
+      </div>
+
+      <div class="mt-3">
+        <div class="flex h-1.5 w-full overflow-hidden rounded-none">
+          <div class="bg-accent" data-plan-bar="protein" style="width: {{ plan.macro_pct.protein }}%"></div>
+          <div class="bg-accent/40" data-plan-bar="carbs" style="width: {{ plan.macro_pct.carbs }}%"></div>
+          <div class="bg-accent/15" data-plan-bar="fat" style="width: {{ plan.macro_pct.fat }}%"></div>
+        </div>
+        <div class="mt-2 flex justify-between text-[11px] text-ink-faint figure">
+          <span>P <span data-plan="protein">{{ plan.targets.protein }}</span> g</span>
+          <span>C <span data-plan="carbs">{{ plan.targets.carbs }}</span> g</span>
+          <span>F <span data-plan="fat">{{ plan.targets.fat }}</span> g</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 pt-3 border-t border-hairline">
+      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold mb-1">Safety</p>
+      {% if not plan.safety.safe and plan.safety.problems %}
+      <p class="text-[13px] text-warn" data-plan="safety">{{ plan.safety.problems[0] }}</p>
+      {% else %}
+      <p class="text-[13px] text-ink-faint" data-plan="safety">On target</p>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0 bg-thread">
+    <header class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Change Stats">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div class="min-w-0">
-          <h1 class="font-headline text-sm sm:text-lg font-bold text-light-on-surface flex items-center gap-1.5 truncate">
-            GymHelper
-            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block flex-shrink-0"></span>
+          <h1 class="text-num-md text-ink flex items-center gap-1.5 truncate">
+            <span>GymHelper</span>
+            <span class="w-1.5 h-1.5 rounded-pill bg-emerald-600 inline-block flex-shrink-0"></span>
           </h1>
-          <p class="text-[10px] sm:text-[11px] text-light-on-surface-variant truncate">Personal AI Coach</p>
+          <p class="hidden lg:block text-[11px] text-ink-faint truncate">Personal AI Coach</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-primary/10 text-light-primary border border-light-primary/20 capitalize">
-          {{ profile.goal }}
-        </span>
-        {% if profile.plan_mode == 'workout' %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
-          {{ profile.split.replace('_', ' ') }}
-        </span>
-        {% else %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-light-secondary-container/50 text-light-on-secondary-container border border-light-outline-variant capitalize">
-          {{ profile.target_kg }}kg/{{ profile.target_days }}d
-        </span>
-        {% endif %}
-        <span id="badge-weight" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
-          {{ profile.weight }}kg
-        </span>
-      </div>
-    </div>
-  </header>
-
-  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 flex flex-col min-h-0 overflow-x-hidden">
-    
-    <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-3 sm:space-y-4 py-3 sm:py-4 pr-1 w-full">
-      <div class="flex items-start gap-2.5 sm:gap-3 w-full max-w-full">
-        <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-[11px] flex-shrink-0 shadow-sm mt-0.5">
-          GH
+      <div class="flex lg:hidden flex-col items-end gap-1 min-w-[140px]">
+        <div class="flex items-baseline gap-2">
+          <span class="figure text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }} kcal</span>
+          <span class="figure text-[11px] text-ink-faint">
+            <span data-plan="protein-mobile">{{ plan.targets.protein }}</span>P ·
+            <span data-plan="carbs-mobile">{{ plan.targets.carbs }}</span>C ·
+            <span data-plan="fat-mobile">{{ plan.targets.fat }}</span>F
+          </span>
         </div>
-        <div id="initial-coach-bubble" data-raw="{{ initial_message }}" class="coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed">
+        <div class="flex h-1 w-32 overflow-hidden rounded-none">
+          <div class="bg-accent" data-plan-bar="protein" style="width: {{ plan.macro_pct.protein }}%"></div>
+          <div class="bg-accent/40" data-plan-bar="carbs" style="width: {{ plan.macro_pct.carbs }}%"></div>
+          <div class="bg-accent/15" data-plan-bar="fat" style="width: {{ plan.macro_pct.fat }}%"></div>
         </div>
       </div>
-    </div>
+    </header>
 
-    <div id="typing-indicator" class="hidden items-center gap-2 text-xs text-light-on-surface-variant px-10 pb-2">
-      <span class="w-2 h-2 rounded-full bg-light-primary animate-pulse"></span>
-      <span>GymHelper is typing...</span>
-    </div>
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
+      <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
+        <article class="msg-coach">
+          <div id="initial-thread-content" data-raw="{{ initial_message }}" class="thread-content"></div>
+        </article>
+      </div>
 
-    <div class="flex-shrink-0 pt-1 pb-4 sm:pb-8 w-full">
-      <form id="chat-form" class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-full px-3 py-1.5 sm:px-5 sm:py-2.5 flex items-center gap-2 sm:gap-3 shadow-md focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-all min-h-[50px] sm:min-h-[62px] w-full">
-        <input 
-          id="user-input" 
-          type="text" 
-          placeholder="Ask GymHelper..." 
-          autocomplete="off" 
-          required 
-          class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none focus:border-transparent font-body text-base text-light-on-surface placeholder:text-light-outline shadow-none focus:shadow-none min-w-0"
-        >
-        <button 
-          type="submit" 
-          id="send-btn"
-          class="inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container hover:text-light-on-primary-container transition-all flex-shrink-0 shadow"
-        >
-          <span class="material-symbols-outlined text-[18px] sm:text-[24px]">send</span>
-        </button>
-      </form>
-    </div>
-  </main>
+      <div id="typing-indicator" class="hidden items-center gap-2 text-[11px] text-ink-faint pl-5 pb-2 figure">
+        <span class="working-dot" aria-hidden="true"></span>
+        <span>working</span>
+      </div>
+
+      <div class="flex-shrink-0 pt-1 pb-4 sm:pb-6 w-full">
+        <form id="chat-form" class="bg-thread border border-hairline-strong rounded-field px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 sm:gap-3 shadow-elevation lg:shadow-none focus-within:border-accent transition-colors min-h-[48px] w-full">
+          <input
+            id="user-input"
+            type="text"
+            placeholder="Ask GymHelper..."
+            autocomplete="off"
+            required
+            class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none text-[15px] text-ink placeholder:text-ink-faint min-w-0"
+          >
+          <button
+            type="submit"
+            id="send-btn"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-pill bg-accent text-white hover:opacity-95 transition-opacity flex-shrink-0"
+          >
+            <span class="material-symbols-outlined text-[18px]">send</span>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <template id="tpl-coach">
+    <article class="msg-coach">
+      <p class="msg-status" data-status hidden></p>
+      <div class="thread-content"></div>
+    </article>
+  </template>
+
+  <template id="tpl-user">
+    <article class="msg-user"><div class="msg-user-body"></div></article>
+  </template>
 
   <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
 
@@ -93,8 +191,9 @@
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
     const typingIndicator = document.getElementById('typing-indicator');
-    const initialBubble = document.getElementById('initial-coach-bubble');
-    const weightBadge = document.getElementById('badge-weight');
+    const initialContent = document.getElementById('initial-thread-content');
+    const tplCoach = document.getElementById('tpl-coach');
+    const tplUser = document.getElementById('tpl-user');
     let clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
 
     function renderMarkdown(text) {
@@ -102,9 +201,100 @@
       return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
     }
 
-    if (initialBubble) {
-      const rawText = initialBubble.getAttribute('data-raw');
-      initialBubble.innerHTML = renderMarkdown(rawText);
+    function stackMealTables(root) {
+      root.querySelectorAll('table').forEach(function(table) {
+        const list = document.createElement('div');
+        list.className = 'meal-list';
+        table.querySelectorAll('tbody tr').forEach(function(tr) {
+          const cells = Array.prototype.map.call(tr.querySelectorAll('td'), function(td) {
+            return td.textContent.trim();
+          });
+          const row = document.createElement('div');
+          row.className = 'meal-row';
+          const title = document.createElement('div');
+          title.className = 'meal-name';
+          title.textContent = cells[0] || '';
+          const food = document.createElement('div');
+          food.className = 'meal-food';
+          food.textContent = cells[1] || '';
+          const nums = document.createElement('div');
+          nums.className = 'meal-nums';
+          const grams = cells[2] ? (/g$/i.test(cells[2]) ? cells[2] : cells[2] + ' g') : '';
+          const kcal = cells[3] ? (/kcal$/i.test(cells[3]) ? cells[3] : cells[3] + ' kcal') : '';
+          nums.textContent = grams + (grams && kcal ? ' · ' : '') + kcal;
+          row.append(title, food, nums);
+          list.appendChild(row);
+        });
+        table.replaceWith(list);
+      });
+    }
+
+    function setPlanText(key, value) {
+      document.querySelectorAll('[data-plan="' + key + '"]').forEach(function(el) {
+        el.textContent = value;
+      });
+    }
+
+    function renderPlan(plan, profile) {
+      if (profile) {
+        setPlanText('weight', profile.weight + ' kg');
+        setPlanText('height', profile.height + ' cm');
+        setPlanText('age', profile.age + ' yr');
+        setPlanText('sex', profile.sex);
+        setPlanText('activity', String(profile.activity_level || '').replace(/_/g, ' '));
+        setPlanText('goal', profile.goal);
+        setPlanText(
+          'focus',
+          profile.plan_mode === 'workout'
+            ? String(profile.split || '').replace(/_/g, ' ')
+            : profile.target_kg + ' kg / ' + profile.target_days + ' d'
+        );
+        setPlanText('bmi', profile.bmi);
+        const clamped = Math.min(35, Math.max(18, Number(profile.bmi) || 18));
+        const pct = ((clamped - 18) / 17 * 100).toFixed(1);
+        document.querySelectorAll('[data-plan="bmi-marker"]').forEach(function(el) {
+          el.style.left = pct + '%';
+        });
+      }
+
+      if (!plan || !plan.targets) return;
+      const t = plan.targets;
+      setPlanText('kcal', t.kcal + ' kcal');
+      setPlanText('kcal-mobile', t.kcal + ' kcal');
+      setPlanText('bmr', t.bmr + ' kcal');
+      setPlanText('tdee', t.tdee + ' kcal');
+      setPlanText('protein', t.protein);
+      setPlanText('protein-mobile', t.protein);
+      setPlanText('carbs', t.carbs);
+      setPlanText('carbs-mobile', t.carbs);
+      setPlanText('fat', t.fat);
+      setPlanText('fat-mobile', t.fat);
+
+      if (plan.macro_pct) {
+        ['protein', 'carbs', 'fat'].forEach(function(macro) {
+          document.querySelectorAll('[data-plan-bar="' + macro + '"]').forEach(function(bar) {
+            bar.style.width = (plan.macro_pct[macro] || 0) + '%';
+          });
+        });
+      }
+
+      if (plan.safety) {
+        document.querySelectorAll('[data-plan="safety"]').forEach(function(el) {
+          if (!plan.safety.safe && plan.safety.problems && plan.safety.problems.length) {
+            el.textContent = plan.safety.problems[0];
+            el.className = 'text-[13px] text-warn';
+          } else {
+            el.textContent = 'On target';
+            el.className = 'text-[13px] text-ink-faint';
+          }
+        });
+      }
+    }
+
+    if (initialContent) {
+      const rawText = initialContent.getAttribute('data-raw');
+      initialContent.innerHTML = renderMarkdown(rawText);
+      stackMealTables(initialContent);
     }
 
     function scrollToBottom() {
@@ -112,57 +302,42 @@
     }
 
     function addMessage(sender, text, trace = []) {
-      const row = document.createElement('div');
-      row.className = sender === 'user' 
-        ? 'flex items-start justify-end gap-2.5 sm:gap-3 w-full max-w-full' 
-        : 'flex items-start gap-2.5 sm:gap-3 w-full max-w-full';
-
+      let node;
       if (sender === 'coach') {
-        const avatar = document.createElement('div');
-        avatar.className = 'w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-[11px] flex-shrink-0 shadow-sm mt-0.5';
-        avatar.textContent = 'GH';
-        row.appendChild(avatar);
+        node = tplCoach.content.firstElementChild.cloneNode(true);
+        const statusEl = node.querySelector('[data-status]');
+        const contentEl = node.querySelector('.thread-content');
+        contentEl.innerHTML = renderMarkdown(text);
+        stackMealTables(contentEl);
 
-        const col = document.createElement('div');
-        col.className = 'flex flex-col gap-1.5 max-w-[88%] sm:max-w-[80%] min-w-0';
-
-        if (Array.isArray(trace) && trace.length > 0) {
-          const traceRow = document.createElement('div');
-          traceRow.className = 'flex flex-wrap gap-1';
-          trace.forEach(function(step) {
-            const chip = document.createElement('span');
-            chip.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant';
-            chip.textContent = step;
-            traceRow.appendChild(chip);
-          });
-          col.appendChild(traceRow);
+        if (Array.isArray(trace) && trace.length > 0 && statusEl) {
+          statusEl.textContent = trace.join(' · ');
+          statusEl.hidden = false;
+          setTimeout(function() {
+            statusEl.style.opacity = '0';
+          }, 2500);
+          setTimeout(function() {
+            statusEl.remove();
+          }, 3000);
         }
-
-        const bubble = document.createElement('div');
-        bubble.className = 'coach-msg-bubble coach-content px-4 py-3 sm:px-5 sm:py-3.5 w-full min-w-0 shadow-sm text-xs sm:text-base leading-relaxed';
-        bubble.innerHTML = renderMarkdown(text);
-        col.appendChild(bubble);
-        row.appendChild(col);
       } else {
-        const bubble = document.createElement('div');
-        bubble.className = 'user-msg-bubble px-4 py-3 sm:px-5 sm:py-3.5 max-w-[88%] sm:max-w-[80%] min-w-0 shadow-sm text-xs sm:text-base leading-relaxed whitespace-pre-wrap';
-        bubble.textContent = text;
-        row.appendChild(bubble);
+        node = tplUser.content.firstElementChild.cloneNode(true);
+        node.querySelector('.msg-user-body').textContent = text;
       }
 
-      messagesBox.appendChild(row);
+      messagesBox.appendChild(node);
       scrollToBottom();
     }
 
     chatForm.addEventListener('submit', async function(e) {
       e.preventDefault();
-      
+
       const messageText = userInput.value.trim();
       if (!messageText) return;
 
       addMessage('user', messageText);
       userInput.value = '';
-      
+
       userInput.disabled = true;
       sendBtn.disabled = true;
       typingIndicator.classList.remove('hidden');
@@ -175,16 +350,16 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: messageText, profile: clientProfile })
         });
-        
+
         const result = await response.json();
         typingIndicator.classList.add('hidden');
         typingIndicator.classList.remove('flex');
 
         if (result && result.profile) {
           clientProfile = result.profile;
-          if (weightBadge) {
-            weightBadge.textContent = clientProfile.weight + 'kg';
-          }
+        }
+        if (result && (result.plan || result.profile)) {
+          renderPlan(result.plan, result.profile);
         }
 
         if (result && result.response) {

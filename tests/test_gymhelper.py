@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.tools import tool
 
 import app as gym_app
 from agent import rag
@@ -82,6 +83,26 @@ class TestAgentTools(unittest.TestCase):
         for split_query in ("full_body", "full body", "pull", "push", "legs", "arms"):
             res = tools["search_exercises"].invoke({"split": split_query})
             self.assertGreaterEqual(len(res), 5, f"Expected exercises for {split_query}")
+
+    def test_search_foods_returns_all_and_unmatched_fallback(self):
+        tools = {t.name: t for t in build_tools(_base_profile())}
+        core = tools["search_foods"].invoke({"query": ""})
+        self.assertIsInstance(core, str)
+        lines = core.splitlines()
+        self.assertEqual(len(lines), 13)  # header + 12 core staples
+        self.assertIn("white_rice:", core)
+        self.assertIn("olive_oil:", core)
+        self.assertIn("chicken_breast:", core)
+        self.assertIn("broccoli:", core)
+
+        # Specific match finds items from full 30-food catalog
+        turkey = tools["search_foods"].invoke({"query": "turkey"})
+        self.assertIn("turkey_breast:", turkey)
+
+        # Unmatched query falls back to the 12 core staples
+        fallback = tools["search_foods"].invoke({"query": "oatmeal"})
+        self.assertEqual(len(fallback.splitlines()), 13)
+        self.assertIn("oats_dry:", fallback)
 
     def test_validate_plan_pass_and_fail(self):
         prof = _base_profile(goal="cut", target_kg=4.0, target_days=60)
@@ -179,6 +200,29 @@ class TestAgentLoopAndRAG(unittest.TestCase):
         reply_cap, trace_cap = run_agent(looping, tools, [], max_steps=3)
         self.assertIn("couldn't finish", reply_cap.lower())
         self.assertEqual(len(trace_cap), 3)
+
+    def test_run_agent_stringifies_empty_list_tool_and_nudges_empty_reply(self):
+        @tool
+        def empty_list_tool() -> list:
+            """Return an empty list."""
+            return []
+
+        messages = []
+        llm = FakeLLM([
+            AIMessage(
+                content="",
+                tool_calls=[{"id": "c_empty", "name": "empty_list_tool", "args": {}}],
+            ),
+            AIMessage(content=""),
+            AIMessage(content="Concise final answer."),
+        ])
+        reply, trace = run_agent(llm, [empty_list_tool], messages, max_steps=5)
+        self.assertEqual(reply, "Concise final answer.")
+        self.assertEqual(trace, ["empty_list_tool"])
+        tool_msgs = [m for m in messages if isinstance(m, ToolMessage)]
+        self.assertEqual(len(tool_msgs), 1)
+        self.assertIsInstance(tool_msgs[0].content, str)
+        self.assertEqual(tool_msgs[0].content, "[]")
 
     def test_search_knowledge_fallback_and_vector(self):
         # Fallback keyword search when index.json / GEMINI_API_KEY is absent
@@ -282,11 +326,51 @@ class TestFlaskApp(unittest.TestCase):
                 self.assertEqual(payload["response"], long_reply)
                 self.assertEqual(payload["trace"], ["update_profile"])
                 self.assertEqual(payload["profile"]["weight"], 78.5)
+                self.assertIn("plan", payload)
+                self.assertEqual(payload["plan"]["targets"], targets(payload["profile"]))
+                self.assertEqual(payload["plan"]["safety"], safety(payload["profile"]))
 
         # Verify stored session cookie remains comfortably under 4 KB
         cookie_val = self.client.get_cookie("session")
         self.assertIsNotNone(cookie_val)
         self.assertLess(len(cookie_val.value), 4096)
+
+    def test_api_preview_and_chat_plan_panel(self):
+        # Safe preview matches targets() and safety()
+        req = {
+            "weight": 82,
+            "height": 180,
+            "age": 24,
+            "sex": "male",
+            "activity_level": "active",
+            "goal": "cut",
+            "plan_mode": "diet",
+            "split": "full_body",
+            "target_kg": 5.0,
+            "target_days": 90,
+        }
+        resp = self.client.post("/api/preview", json=req)
+        self.assertEqual(resp.status_code, 200)
+        preview = resp.get_json()
+        norm = gym_app.normalize_profile(req)
+        self.assertEqual(preview["bmi"], norm["bmi"])
+        self.assertEqual(preview["targets"], targets(norm))
+        self.assertEqual(preview["safety"], safety(norm))
+        self.assertEqual(sum(preview["macro_pct"].values()), 100)
+
+        # Unsafe preview flags safety problem
+        unsafe_resp = self.client.post(
+            "/api/preview",
+            json={**req, "target_kg": 10.0, "target_days": 14},
+        )
+        self.assertEqual(unsafe_resp.status_code, 200)
+        self.assertFalse(unsafe_resp.get_json()["safety"]["safe"])
+
+        # GET /chat renders calculated target kcal in the plan panel
+        chat_resp = self.client.post("/submit", data=req, follow_redirects=True)
+        self.assertEqual(chat_resp.status_code, 200)
+        chat_html = chat_resp.get_data(as_text=True)
+        self.assertIn(f"{targets(norm)['kcal']} kcal", chat_html)
 
     def test_api_chat_rate_limit_429(self):
         class RateLimitLLM:

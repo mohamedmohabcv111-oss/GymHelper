@@ -11,6 +11,20 @@ ACTIVITY = {
     "active": 1.725,
     "very_active": 1.9,
 }
+CORE_FOOD_IDS = {
+    "chicken_breast",
+    "salmon",
+    "eggs_whole",
+    "greek_yogurt_0",
+    "whey_protein",
+    "white_rice",
+    "oats_dry",
+    "sweet_potato",
+    "banana",
+    "olive_oil",
+    "peanut_butter",
+    "broccoli",
+}
 
 
 def load(name):
@@ -90,7 +104,9 @@ def build_tools(profile):
         """Get the user's BMR, TDEE, daily calories and macros if the goal is safe."""
         eff = _effective_profile(profile, target_kg, target_days, goal)
         check = safety(eff)
-        return targets(eff) if check["safe"] else check
+        if not check["safe"]:
+            return check
+        return {"safe": True, **targets(eff)}
 
     @tool
     def check_goal_safety(
@@ -103,14 +119,24 @@ def build_tools(profile):
         return safety(eff)
 
     @tool
-    def search_foods(query: str = "") -> list:
-        """Find foods by name. Returns ids and values per 100 g."""
+    def search_foods(query: str = "") -> str:
+        """List foods as id:kcal/P/C/F per 100g. Leave query empty for 12 balanced staples."""
+        foods = load("foods.json")
         q = query.strip().lower()
-        return [
-            f
-            for f in load("foods.json")
-            if q in f["name"].lower() or q in f["id"].lower()
-        ][:12]
+        selected = []
+        if q:
+            selected = [
+                f for f in foods
+                if q in f["name"].lower() or q in f["id"].lower()
+            ][:12]
+        if not selected:
+            selected = [f for f in foods if f["id"] in CORE_FOOD_IDS]
+        lines = ["id: kcal/P/C/F per 100g"]
+        lines.extend(
+            f"{f['id']}:{f['kcal']}/{f['protein']}/{f['carbs']}/{f['fat']}"
+            for f in selected
+        )
+        return "\n".join(lines)
 
     @tool
     def search_exercises(split: str = "") -> list:
@@ -148,9 +174,13 @@ def build_tools(profile):
         goal = targets(profile)
         issues = []
         if abs(total["kcal"] - goal["kcal"]) > 0.05 * goal["kcal"]:
-            issues.append("Calories are more than 5% from target.")
+            issues.append(
+                f"Calories are {round(total['kcal'] - goal['kcal']):+d} kcal from target ({goal['kcal']})."
+            )
         if total["protein"] < 0.9 * goal["protein"]:
-            issues.append("Protein is too low.")
+            issues.append(
+                f"Protein is {round(goal['protein'] - total['protein'])} g below target ({goal['protein']} g)."
+            )
 
         return {
             "valid": not issues,
