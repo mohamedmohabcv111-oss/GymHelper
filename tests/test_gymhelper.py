@@ -11,7 +11,14 @@ from langchain_core.tools import tool
 import app as gym_app
 from agent import rag
 from agent.loop import run_agent
-from agent.tools import build_tools, safety, targets
+from agent.tools import (
+    analyze_prs,
+    build_grocery_list,
+    build_tools,
+    estimate_1rm,
+    safety,
+    targets,
+)
 
 
 def _base_profile(**overrides):
@@ -145,6 +152,88 @@ class TestAgentTools(unittest.TestCase):
         bad = tools["update_profile"].invoke({"weight": 500.0})
         self.assertIn("error", bad)
 
+    def test_pr_estimate_and_analysis_progress_and_plateau(self):
+        self.assertEqual(estimate_1rm(100, 1), 100.0)
+        self.assertEqual(estimate_1rm(100, 5), 116.7)
+
+        # New PR progression
+        summary = analyze_prs([
+            {"exercise": "Bench Press", "weight_kg": 80, "reps": 5, "date": "2026-12-01"},
+            {"exercise": "Bench Press", "weight_kg": 85, "reps": 5, "date": "2026-12-08"},
+        ])
+        self.assertEqual(summary["total_logs"], 2)
+        bench = summary["lifts"][0]
+        self.assertEqual(bench["status"], "new_pr")
+        self.assertEqual(bench["delta_kg"], 5.0)
+        self.assertGreater(bench["delta_1rm"], 0)
+
+        # Plateau across last 3 stagnant entries
+        plateau_summary = analyze_prs([
+            {"exercise": "Squat", "weight_kg": 100, "reps": 5, "date": "2026-12-01"},
+            {"exercise": "Squat", "weight_kg": 100, "reps": 5, "date": "2026-12-08"},
+            {"exercise": "Squat", "weight_kg": 100, "reps": 4, "date": "2026-12-15"},
+        ])
+        squat = plateau_summary["lifts"][0]
+        self.assertEqual(squat["status"], "plateau")
+        self.assertIn("deload", squat["next_step"].lower())
+
+    def test_pr_tools_log_and_review(self):
+        state = {"records": [], "last_meal_items": [], "grocery_list": None}
+        tools = {t.name: t for t in build_tools(_base_profile(), state=state)}
+
+        r1 = tools["log_personal_record"].invoke({"exercise": "Deadlift", "weight_kg": 120, "reps": 5})
+        self.assertEqual(r1["status"], "baseline")
+        r2 = tools["log_personal_record"].invoke({"exercise": "Deadlift", "weight_kg": 130, "reps": 5})
+        self.assertTrue(r2["is_new_pr"])
+        self.assertEqual(r2["delta_kg"], 10.0)
+        self.assertEqual(len(state["records"]), 2)
+
+        rev = tools["review_personal_records"].invoke({"exercise": "Deadlift"})
+        self.assertEqual(len(rev["lifts"]), 1)
+        self.assertEqual(rev["lifts"][0]["best"]["weight_kg"], 130.0)
+
+    def test_grocery_list_combines_duplicates_scales_days_and_groups(self):
+        items = [
+            {"food_id": "chicken_breast", "grams": 150},
+            {"food_id": "chicken_breast", "grams": 200},
+            {"food_id": "broccoli", "grams": 100},
+            {"food_id": "banana", "grams": 120},
+            {"food_id": "greek_yogurt_0", "grams": 200},
+        ]
+        grocery = build_grocery_list(items, days=7)
+        self.assertEqual(grocery["days"], 7)
+        self.assertEqual(grocery["total_items"], 4)
+
+        by_cat = {c["name"]: c["items"] for c in grocery["categories"]}
+        self.assertEqual(set(by_cat.keys()), {"protein", "dairy", "vegetables", "fruit"})
+        chicken = by_cat["protein"][0]
+        self.assertEqual(chicken["daily_grams"], 350.0)
+        self.assertEqual(chicken["total_grams"], 2450.0)
+        self.assertEqual(chicken["display_qty"], "2.45 kg")
+        self.assertEqual(by_cat["vegetables"][0]["display_qty"], "700 g")
+
+    def test_generate_grocery_list_tool_uses_validated_meal_plan(self):
+        prof = _base_profile(goal="cut", target_kg=4.0, target_days=60)
+        state = {"records": [], "last_meal_items": [], "grocery_list": None}
+        tools = {t.name: t for t in build_tools(prof, state=state)}
+
+        # Calling before any meal plan returns helpful error
+        empty_res = tools["generate_grocery_list"].invoke({"days": 7})
+        self.assertIn("error", empty_res)
+
+        tools["validate_plan"].invoke({
+            "items": [
+                {"food_id": "chicken_breast", "grams": 350},
+                {"food_id": "white_rice", "grams": 600},
+                {"food_id": "oats_dry", "grams": 150},
+                {"food_id": "olive_oil", "grams": 28},
+            ]
+        })
+        grocery = tools["generate_grocery_list"].invoke({"days": 7})
+        self.assertEqual(grocery["days"], 7)
+        self.assertEqual(grocery["total_items"], 4)
+        self.assertIsNotNone(state["grocery_list"])
+
 
 class FakeLLM:
     def __init__(self, responses):
@@ -223,6 +312,38 @@ class TestAgentLoopAndRAG(unittest.TestCase):
         self.assertEqual(len(tool_msgs), 1)
         self.assertIsInstance(tool_msgs[0].content, str)
         self.assertEqual(tool_msgs[0].content, "[]")
+
+    def test_run_agent_switches_to_fallback_on_429(self):
+        class RateLimitMidLoopLLM:
+            def __init__(self):
+                self.calls = 0
+
+            def bind_tools(self, tools):
+                return self
+
+            def invoke(self, messages):
+                self.calls += 1
+                if self.calls == 1:
+                    return AIMessage(
+                        content="",
+                        tool_calls=[{"id": "call_safe", "name": "check_goal_safety", "args": {}}],
+                    )
+                raise RuntimeError("Error code: 429 - rate_limit_exceeded")
+
+        prof = _base_profile()
+        tools = build_tools(prof)
+        messages = []
+        fallback = FakeLLM([AIMessage(content="Finished via OpenRouter fallback.")])
+        reply, trace = run_agent(
+            RateLimitMidLoopLLM(),
+            tools,
+            messages,
+            fallback_llm=fallback,
+        )
+        self.assertEqual(reply, "Finished via OpenRouter fallback.")
+        self.assertEqual(trace, ["check_goal_safety"])
+        self.assertEqual(fallback.calls, 1)
+        self.assertTrue(any(isinstance(m, ToolMessage) for m in messages))
 
     def test_search_knowledge_fallback_and_vector(self):
         # Fallback keyword search when index.json / GEMINI_API_KEY is absent
@@ -371,6 +492,77 @@ class TestFlaskApp(unittest.TestCase):
         self.assertEqual(chat_resp.status_code, 200)
         chat_html = chat_resp.get_data(as_text=True)
         self.assertIn(f"{targets(norm)['kcal']} kcal", chat_html)
+        self.assertNotIn("None", chat_html)
+
+    def test_api_prs_analyze_and_grocery_list_and_chat_sync(self):
+        pr_resp = self.client.post(
+            "/api/prs/analyze",
+            json={
+                "records": [
+                    {"exercise": "Bench Press", "weight_kg": 80, "reps": 5, "date": "2026-12-01"},
+                    {"exercise": "Bench Press", "weight_kg": 85, "reps": 5, "date": "2026-12-10"},
+                ]
+            },
+        )
+        self.assertEqual(pr_resp.status_code, 200)
+        pr_data = pr_resp.get_json()
+        self.assertEqual(pr_data["summary"]["lifts"][0]["status"], "new_pr")
+
+        g_resp = self.client.post(
+            "/api/grocery-list",
+            json={
+                "days": 3,
+                "items": [
+                    {"food_id": "chicken_breast", "grams": 200},
+                    {"food_id": "chicken_breast", "grams": 150},
+                    {"food_id": "broccoli", "grams": 100},
+                ],
+            },
+        )
+        self.assertEqual(g_resp.status_code, 200)
+        g_data = g_resp.get_json()
+        self.assertEqual(g_data["days"], 3)
+        self.assertEqual(g_data["total_items"], 2)
+
+        # /api/chat syncs PR logs and grocery list returned by tools without bloating session cookie
+        def make_tool_model():
+            return FakeLLM([
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "t_pr",
+                            "name": "log_personal_record",
+                            "args": {"exercise": "Squat", "weight_kg": 110, "reps": 5},
+                        },
+                        {
+                            "id": "t_groc",
+                            "name": "generate_grocery_list",
+                            "args": {
+                                "days": 7,
+                                "items": [{"food_id": "salmon", "grams": 150}],
+                            },
+                        },
+                    ],
+                ),
+                AIMessage(content="Logged Squat PR and built your 7-day grocery list."),
+            ])
+
+        with patch.object(gym_app, "get_ai_model", side_effect=make_tool_model):
+            chat_res = self.client.post(
+                "/api/chat",
+                json={"message": "Log my squat 110x5 and make a 7 day grocery list"},
+            )
+        self.assertEqual(chat_res.status_code, 200)
+        body = chat_res.get_json()
+        self.assertEqual(len(body["records"]), 1)
+        self.assertEqual(body["records"][0]["exercise"], "Squat")
+        self.assertEqual(body["grocery_list"]["days"], 7)
+        self.assertEqual(body["grocery_list"]["total_items"], 1)
+
+        cookie_val = self.client.get_cookie("session")
+        self.assertIsNotNone(cookie_val)
+        self.assertLess(len(cookie_val.value), 4096)
 
     def test_api_chat_rate_limit_429(self):
         class RateLimitLLM:
@@ -380,10 +572,47 @@ class TestFlaskApp(unittest.TestCase):
             def invoke(self, messages):
                 raise RuntimeError("Error code: 429 - rate limit exceeded")
 
-        with patch.object(gym_app, "get_ai_model", return_value=RateLimitLLM()):
+        with patch.object(gym_app, "get_ai_model", return_value=RateLimitLLM()), \
+             patch.object(gym_app, "get_fallback_model", return_value=None):
             resp = self.client.post("/api/chat", json={"message": "Build my diet"})
         self.assertEqual(resp.status_code, 429)
         self.assertIn("rate limit", resp.get_json()["error"].lower())
+
+    def test_api_chat_uses_openrouter_fallback_on_429(self):
+        class RateLimitLLM:
+            def bind_tools(self, tools):
+                return self
+
+            def invoke(self, messages):
+                raise RuntimeError("Error code: 429 - rate limit exceeded")
+
+        fallback = FakeLLM([AIMessage(content="OpenRouter free model reply.")])
+        with patch.object(gym_app, "get_ai_model", return_value=RateLimitLLM()), \
+             patch.object(gym_app, "get_fallback_model", return_value=fallback):
+            resp = self.client.post("/api/chat", json={"message": "Give me workout tips"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json()["response"], "OpenRouter free model reply.")
+
+    def test_get_fallback_model_config(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("OPENROUTER_API_KEY", None)
+            os.environ.pop("OPENROUTER_MODEL", None)
+            self.assertIsNone(gym_app.get_fallback_model())
+
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "sk-or-test"}, clear=False):
+            os.environ.pop("OPENROUTER_MODEL", None)
+            model = gym_app.get_fallback_model()
+            self.assertIsNotNone(model)
+            self.assertEqual(model.model_name, "openrouter/free")
+            self.assertEqual(model.openai_api_base, "https://openrouter.ai/api/v1")
+
+        with patch.dict(
+            os.environ,
+            {"OPENROUTER_API_KEY": "sk-or-test", "OPENROUTER_MODEL": "meta-llama/llama-3.3-70b-instruct:free"},
+            clear=False,
+        ):
+            custom = gym_app.get_fallback_model()
+            self.assertEqual(custom.model_name, "meta-llama/llama-3.3-70b-instruct:free")
 
 
 if __name__ == "__main__":

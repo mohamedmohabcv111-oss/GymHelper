@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 
 from langchain_core.tools import tool
@@ -25,6 +26,7 @@ CORE_FOOD_IDS = {
     "peanut_butter",
     "broccoli",
 }
+CATEGORY_ORDER = ("protein", "dairy", "vegetables", "fruit", "grains", "fats", "other")
 
 
 def load(name):
@@ -80,6 +82,174 @@ def safety(p):
     return {"safe": not problems, "problems": problems}
 
 
+def estimate_1rm(weight_kg, reps):
+    """Estimate 1-rep max using the Epley formula."""
+    if reps <= 1:
+        return round(float(weight_kg), 1)
+    return round(float(weight_kg) * (1 + int(reps) / 30), 1)
+
+
+def normalize_records(raw_records):
+    """Validate and normalize a list of personal record entries (max 50)."""
+    if not isinstance(raw_records, list):
+        return []
+    cleaned = []
+    today = date.today().isoformat()
+    for entry in raw_records[-50:]:
+        if not isinstance(entry, dict):
+            continue
+        exercise = str(entry.get("exercise", "")).strip()[:60]
+        if not exercise:
+            continue
+        try:
+            weight_kg = float(entry.get("weight_kg"))
+            reps = int(entry.get("reps", 1))
+        except (TypeError, ValueError):
+            continue
+        if not (1.0 <= weight_kg <= 500.0) or not (1 <= reps <= 50):
+            continue
+        weight_kg = round(weight_kg, 1)
+        log_date = str(entry.get("date") or today).strip()[:10] or today
+        cleaned.append({
+            "exercise": exercise,
+            "weight_kg": weight_kg,
+            "reps": reps,
+            "date": log_date,
+            "est_1rm": estimate_1rm(weight_kg, reps),
+        })
+    return cleaned
+
+
+def _next_step_advice(exercise_key, latest, status):
+    """Return a concise progression or plateau-breaking recommendation."""
+    if status == "plateau":
+        return "No gain across last 3 logs — take a 1-week deload (~85–90% weight) or vary rep range."
+    if latest["reps"] < 8:
+        return f"Target {latest['weight_kg']} kg x {latest['reps'] + 1} reps next session before adding load."
+    step = 2.5 if any(k in exercise_key for k in ("bench", "squat", "deadlift", "row", "press")) else 1.5
+    return f"Progress by +{step:g} kg ({round(latest['weight_kg'] + step, 1)} kg) next session."
+
+
+def analyze_prs(records, exercise=None):
+    """Group PR logs by exercise, compare against previous records, and detect plateaus."""
+    cleaned = normalize_records(records)
+    grouped = {}
+    for rec in cleaned:
+        key = rec["exercise"].strip().lower()
+        grouped.setdefault(key, []).append(rec)
+
+    filter_key = str(exercise).strip().lower() if exercise else ""
+    lifts = []
+    for key, entries in grouped.items():
+        if filter_key and filter_key not in key:
+            continue
+        latest = entries[-1]
+        previous = entries[-2] if len(entries) >= 2 else None
+        best = max(entries, key=lambda r: (r["est_1rm"], r["weight_kg"]))
+
+        if len(entries) == 1:
+            status = "baseline"
+        elif len(entries) >= 3 and max(r["est_1rm"] for r in entries[-3:]) <= entries[-3]["est_1rm"]:
+            status = "plateau"
+        elif latest["est_1rm"] > max(r["est_1rm"] for r in entries[:-1]):
+            status = "new_pr"
+        elif previous and latest["est_1rm"] > previous["est_1rm"]:
+            status = "progressing"
+        else:
+            status = "below_best"
+
+        lifts.append({
+            "exercise": latest["exercise"],
+            "count": len(entries),
+            "best": best,
+            "latest": latest,
+            "previous": previous,
+            "delta_kg": round(latest["weight_kg"] - previous["weight_kg"], 1) if previous else 0.0,
+            "delta_1rm": round(latest["est_1rm"] - previous["est_1rm"], 1) if previous else 0.0,
+            "status": status,
+            "next_step": _next_step_advice(key, latest, status),
+            "history": entries[-5:],
+        })
+
+    return {"lifts": lifts, "total_logs": len(cleaned)}
+
+
+def format_qty(grams):
+    """Format grams as g or kg for a shopping list."""
+    if grams >= 1000:
+        return f"{round(grams / 1000, 2):g} kg"
+    return f"{round(grams)} g"
+
+
+def build_grocery_list(items, days=7):
+    """Combine duplicate meal items, scale by days, and group by food category."""
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        days = 7
+    days = max(1, min(30, days))
+
+    foods = {f["id"]: f for f in load("foods.json")}
+    combined = {}
+
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        grams = item.get("grams")
+        if isinstance(grams, bool) or not isinstance(grams, (int, float)) or grams <= 0:
+            continue
+
+        food_id = str(item.get("food_id") or "").strip()
+        food = foods.get(food_id)
+        if food:
+            key = food["id"]
+            name = food["name"]
+            category = food.get("category", "other")
+        else:
+            raw_name = str(item.get("name") or food_id).strip()
+            if not raw_name:
+                continue
+            key = raw_name.lower()
+            name = raw_name
+            category = str(item.get("category") or "other").strip().lower()
+            if category not in CATEGORY_ORDER:
+                category = "other"
+
+        if key not in combined:
+            combined[key] = {
+                "id": key,
+                "name": name,
+                "category": category,
+                "daily_grams": 0.0,
+            }
+        combined[key]["daily_grams"] += float(grams)
+
+    by_category = {cat: [] for cat in CATEGORY_ORDER}
+    for entry in combined.values():
+        daily = round(entry["daily_grams"], 1)
+        total = round(daily * days, 1)
+        cat = entry["category"] if entry["category"] in by_category else "other"
+        by_category[cat].append({
+            "id": entry["id"],
+            "name": entry["name"],
+            "category": cat,
+            "daily_grams": daily,
+            "total_grams": total,
+            "display_qty": format_qty(total),
+            "purchased": False,
+        })
+
+    categories = []
+    total_items = 0
+    for cat in CATEGORY_ORDER:
+        rows = sorted(by_category[cat], key=lambda r: r["name"].lower())
+        if rows:
+            categories.append({"name": cat, "items": rows})
+            total_items += len(rows)
+
+    return {"days": days, "total_items": total_items, "categories": categories}
+
+
 def _effective_profile(profile, target_kg=None, target_days=None, goal=None):
     """Copy profile and override only requested goal parameters, keeping stats locked."""
     eff = dict(profile)
@@ -92,8 +262,13 @@ def _effective_profile(profile, target_kg=None, target_days=None, goal=None):
     return eff
 
 
-def build_tools(profile):
-    """Build LangChain tools bound to the user's validated profile."""
+def build_tools(profile, state=None):
+    """Build LangChain tools bound to the user's validated profile and request state."""
+    if state is None:
+        state = {"records": [], "last_meal_items": [], "grocery_list": None}
+    state.setdefault("records", [])
+    state.setdefault("last_meal_items", [])
+    state.setdefault("grocery_list", None)
 
     @tool
     def calculate_targets(
@@ -155,6 +330,7 @@ def build_tools(profile):
 
         foods = {f["id"]: f for f in load("foods.json")}
         total = dict.fromkeys(["kcal", "protein", "carbs", "fat"], 0.0)
+        valid_items = []
 
         for item in items:
             if not isinstance(item, dict):
@@ -168,8 +344,11 @@ def build_tools(profile):
                 or grams <= 0
             ):
                 return {"valid": False, "error": f"Bad item: {item}"}
+            valid_items.append({"food_id": food["id"], "grams": round(float(grams), 1)})
             for key in total:
                 total[key] += food[key] * grams / 100
+
+        state["last_meal_items"] = valid_items
 
         goal = targets(profile)
         issues = []
@@ -198,6 +377,55 @@ def build_tools(profile):
         profile["bmi"] = round(profile["weight"] / (profile["height"] / 100) ** 2, 1)
         return {"updated": True, "weight": profile["weight"], "bmi": profile["bmi"]}
 
+    @tool
+    def log_personal_record(exercise: str, weight_kg: float, reps: int = 1) -> dict:
+        """Log a lift performance (kg and reps), compare to prior best, and suggest next progression."""
+        name = str(exercise or "").strip()[:60]
+        if not name:
+            return {"error": "Exercise name is required."}
+        if isinstance(weight_kg, bool) or not isinstance(weight_kg, (int, float)) or not 1 <= weight_kg <= 500:
+            return {"error": "Weight must be between 1 and 500 kg."}
+        if isinstance(reps, bool) or not isinstance(reps, int) or not 1 <= reps <= 50:
+            return {"error": "Reps must be between 1 and 50."}
+
+        entry = {
+            "exercise": name,
+            "weight_kg": round(float(weight_kg), 1),
+            "reps": int(reps),
+            "date": date.today().isoformat(),
+            "est_1rm": estimate_1rm(weight_kg, reps),
+        }
+        updated = normalize_records(state["records"] + [entry])
+        state["records"] = updated
+        summary = analyze_prs(updated, name)
+        lift = summary["lifts"][0] if summary["lifts"] else None
+        return {
+            "logged": entry,
+            "is_new_pr": bool(lift and lift["status"] == "new_pr"),
+            "status": lift["status"] if lift else "baseline",
+            "delta_kg": lift["delta_kg"] if lift else 0.0,
+            "delta_1rm": lift["delta_1rm"] if lift else 0.0,
+            "best": lift["best"] if lift else entry,
+            "next_step": lift["next_step"] if lift else "",
+        }
+
+    @tool
+    def review_personal_records(exercise: str = "") -> dict:
+        """Analyze logged personal records for progress, plateaus, and next-step progressions."""
+        return analyze_prs(state["records"], exercise or None)
+
+    @tool
+    def generate_grocery_list(days: int = 7, items: list[dict] | None = None) -> dict:
+        """Convert meal plan items into a categorized grocery list scaled for N days."""
+        source_items = items if items else state.get("last_meal_items")
+        if not source_items:
+            return {"error": "No meal plan items found yet. Draft and validate a meal plan first."}
+        grocery = build_grocery_list(source_items, days=days)
+        if grocery["total_items"] == 0:
+            return {"error": "No valid food items found for grocery list."}
+        state["grocery_list"] = grocery
+        return grocery
+
     return [
         calculate_targets,
         check_goal_safety,
@@ -205,5 +433,7 @@ def build_tools(profile):
         search_exercises,
         validate_plan,
         update_profile,
+        log_personal_record,
+        review_personal_records,
+        generate_grocery_list,
     ]
-
