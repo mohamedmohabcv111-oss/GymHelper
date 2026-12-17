@@ -49,7 +49,7 @@ Generic fitness apps often give unverified, one-size-fits-all advice. GymHelper 
 | Layer | Technology |
 |---|---|
 | **Backend Framework** | Python 3, Flask, Jinja2 |
-| **AI Agent & LLM** | LangChain, LangChain Core, LangChain Groq (`openai/gpt-oss-120b`) |
+| **AI Agent & LLM** | LangChain, LangChain Core, LangChain Groq (`openai/gpt-oss-120b`), OpenRouter fallback (`openrouter/free`) |
 | **RAG & Embeddings** | Gemini Embeddings (`gemini-embedding-2`, 768-dim) + static JSON index (`data/index.json`) |
 | **Frontend** | HTML5, Tailwind CSS (CDN), Custom CSS (`style.css`), Vanilla JavaScript |
 | **Markdown & Security** | Marked.js + DOMPurify |
@@ -124,10 +124,13 @@ Sanitized Markdown reply & tool trace chips render in chat.html
    Copy `.env.example` to `.env` and fill in your keys:
    ```env
    GROQ_API_KEY=your_groq_api_key
+   OPENROUTER_API_KEY=your_openrouter_api_key
+   OPENROUTER_MODEL=openrouter/free
    SECRET_KEY=your_random_secret_key
    GEMINI_API_KEY=your_gemini_api_key
    ```
-   - `GROQ_API_KEY` is required for chat inference.
+   - `GROQ_API_KEY` is required for primary chat inference.
+   - `OPENROUTER_API_KEY` is optional; when set, GymHelper automatically switches to OpenRouter free models (`OPENROUTER_MODEL`, default `openrouter/free`) if Groq returns a rate-limit error (HTTP 429).
    - `GEMINI_API_KEY` is optional (required only for semantic vector search; otherwise `search_knowledge` uses keyword fallback).
 
 3. ***(Optional)* Rebuild the RAG vector index after editing `knowledge/*.md`:**
@@ -153,4 +156,4 @@ Sanitized Markdown reply & tool trace chips render in chat.html
 
 ## Vercel Deployment
 
-`vercel.json` routes all requests to `app.py` using `@vercel/python`. Add `GROQ_API_KEY`, `SECRET_KEY`, and (optionally) `GEMINI_API_KEY` in **Vercel Project Settings → Environment Variables**, and ensure `data/index.json` is committed for serverless RAG search.
+`vercel.json` routes all requests to `app.py` using `@vercel/python`. Add `GROQ_API_KEY`, `SECRET_KEY`, and (optionally) `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and `GEMINI_API_KEY` in **Vercel Project Settings → Environment Variables**, and ensure `data/index.json` is committed for serverless RAG search.

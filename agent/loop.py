@@ -4,14 +4,20 @@ import time
 from langchain_core.messages import HumanMessage, ToolMessage
 
 
+def _is_rate_limit(err):
+    """Return True if an exception looks like an HTTP 429 rate-limit error."""
+    msg = str(err).lower()
+    return "429" in msg or "rate limit" in msg or "rate_limit" in msg
+
+
 def _invoke_once(model, messages):
-    """Invoke model, sleeping once only for very short (<=5s) Groq 429 burst waits."""
+    """Invoke model, sleeping once only for very short (<=5s) burst waits."""
     try:
         return model.invoke(messages)
     except Exception as err:
         msg = str(err)
         match = re.search(r"try again in (\d+(?:\.\d+)?)s", msg, re.I)
-        if "429" in msg and match:
+        if _is_rate_limit(err) and match:
             wait = float(match.group(1))
             if wait <= 5.0:
                 time.sleep(min(wait + 0.5, 5.5))
@@ -19,16 +25,29 @@ def _invoke_once(model, messages):
         raise
 
 
-def run_agent(llm, tools, messages, max_steps=10):
-    """Run a bounded tool-calling loop and return (reply_text, tool_trace)."""
-    model = llm.bind_tools(tools)
+def run_agent(llm, tools, messages, max_steps=10, fallback_llm=None):
+    """Run a bounded tool-calling loop, switching to fallback_llm on rate limit."""
+    active_model = llm.bind_tools(tools)
+    using_fallback = False
     by_name = {t.name: t for t in tools}
     trace = []
     nudged = False
     validate_nudged = False
 
     for _ in range(max_steps):
-        reply = _invoke_once(model, messages)
+        try:
+            if using_fallback or fallback_llm is None:
+                reply = _invoke_once(active_model, messages)
+            else:
+                reply = active_model.invoke(messages)
+        except Exception as err:
+            if not using_fallback and fallback_llm is not None and _is_rate_limit(err):
+                using_fallback = True
+                active_model = fallback_llm.bind_tools(tools)
+                reply = _invoke_once(active_model, messages)
+            else:
+                raise
+
         messages.append(reply)
         if not getattr(reply, "tool_calls", None):
             text = (reply.content or "").strip()
