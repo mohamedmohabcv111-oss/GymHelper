@@ -265,10 +265,18 @@ def _effective_profile(profile, target_kg=None, target_days=None, goal=None):
 def build_tools(profile, state=None):
     """Build LangChain tools bound to the user's validated profile and request state."""
     if state is None:
-        state = {"records": [], "last_meal_items": [], "grocery_list": None}
+        state = {
+            "records": [],
+            "last_meal_items": [],
+            "grocery_list": None,
+            "saved_plans": [],
+            "on_save_plan": None,
+        }
     state.setdefault("records", [])
     state.setdefault("last_meal_items", [])
     state.setdefault("grocery_list", None)
+    state.setdefault("saved_plans", [])
+    state.setdefault("on_save_plan", None)
 
     @tool
     def calculate_targets(
@@ -426,6 +434,56 @@ def build_tools(profile, state=None):
         state["grocery_list"] = grocery
         return grocery
 
+    @tool
+    def save_plan(plan_type: str, title: str, content: str) -> dict:
+        """Save an important meal plan ('meal'), workout plan ('workout'), or note ('other') for this user."""
+        clean_type = str(plan_type or "other").strip().lower()
+        if clean_type not in ("meal", "workout", "other"):
+            clean_type = "other"
+        clean_title = str(title or f"Saved {clean_type} plan").strip()[:80]
+        clean_content = str(content or "").strip()[:6000]
+        if not clean_content:
+            return {"error": "Plan content cannot be empty."}
+
+        cb = state.get("on_save_plan")
+        if callable(cb):
+            saved = cb(clean_type, clean_title, clean_content)
+        else:
+            saved = {
+                "id": len(state["saved_plans"]) + 1,
+                "plan_type": clean_type,
+                "title": clean_title,
+                "content": clean_content,
+                "created_at": date.today().isoformat(),
+            }
+        state["saved_plans"] = [saved] + [
+            p for p in state["saved_plans"] if p.get("id") != saved.get("id")
+        ]
+        return {
+            "saved": True,
+            "id": saved["id"],
+            "plan_type": saved["plan_type"],
+            "title": saved["title"],
+        }
+
+    @tool
+    def get_saved_plans(plan_type: str = "") -> list:
+        """List this user's saved meal plans, workout plans, or notes."""
+        filter_type = str(plan_type or "").strip().lower()
+        plans = state.get("saved_plans", [])
+        if filter_type in ("meal", "workout", "other"):
+            plans = [p for p in plans if p.get("plan_type") == filter_type]
+        return [
+            {
+                "id": p.get("id"),
+                "plan_type": p.get("plan_type"),
+                "title": p.get("title"),
+                "created_at": p.get("created_at"),
+                "content": str(p.get("content", ""))[:800],
+            }
+            for p in plans[:8]
+        ]
+
     return [
         calculate_targets,
         check_goal_safety,
@@ -436,4 +494,6 @@ def build_tools(profile, state=None):
         log_personal_record,
         review_personal_records,
         generate_grocery_list,
+        save_plan,
+        get_saved_plans,
     ]

@@ -69,7 +69,7 @@ def _keyword_search(query):
         scored.append((score, chunk))
     scored.sort(key=lambda item: item[0], reverse=True)
     return [
-        {"source": c["source"], "title": c["title"], "text": c["text"][:800]}
+        {"source": c["source"], "title": c["title"], "text": c["text"][:450]}
         for _, c in scored[:3]
     ]
 
@@ -84,7 +84,7 @@ def search_knowledge(query: str) -> list:
                 vector = embed(f"task: search result | query: {query}")
                 ranked = sorted(chunks, key=lambda c: cosine(vector, c["vector"]), reverse=True)
                 return [
-                    {"source": c["source"], "title": c["title"], "text": c["text"][:800]}
+                    {"source": c["source"], "title": c["title"], "text": c["text"][:450]}
                     for c in ranked[:3]
                 ]
         except Exception:
