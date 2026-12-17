@@ -1051,22 +1051,39 @@ STRICT RULES:
 4. Always respond with valid JSON ONLY (no markdown fences, no extra text)."""
 
 
+def _parse_json_object(raw_text):
+    """Extract and parse the first JSON object from an LLM response."""
+    cleaned = re.sub(r'^```(?:json)?\s*|\s*```$', '', (raw_text or '').strip(), flags=re.IGNORECASE).strip()
+    start = cleaned.find('{')
+    if start == -1:
+        raise ValueError("Chef did not return JSON")
+    obj, _ = json.JSONDecoder().raw_decode(cleaned[start:])
+    if not isinstance(obj, dict):
+        raise ValueError("Chef did not return JSON")
+    return obj
+
+
 def _invoke_chef_json(messages):
-    """Call LLM and extract parsed JSON object."""
+    """Call LLM and extract parsed JSON object, retrying once if needed."""
+    def _call(model, msgs):
+        reply_msg = model.invoke(msgs)
+        return _parse_json_object(getattr(reply_msg, 'content', '') or '')
+
+    primary = get_ai_model()
     try:
-        reply_msg = get_ai_model().invoke(messages)
+        return _call(primary, messages)
     except Exception as err:
         fallback = get_fallback_model()
         if fallback is not None and ('429' in str(err) or 'rate limit' in str(err).lower()):
-            reply_msg = fallback.invoke(messages)
-        else:
-            raise
-    raw = (reply_msg.content or '').strip()
-    cleaned = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw, flags=re.IGNORECASE).strip()
-    match = re.search(r'\{[\s\S]*\}', cleaned)
-    if not match:
-        raise ValueError("Chef did not return JSON")
-    return json.loads(match.group(0))
+            return _call(fallback, messages)
+        # Retry once with an explicit JSON-only reminder if the model returned prose/bad JSON
+        retry_msgs = list(messages) + [
+            HumanMessage(content="Return ONLY a valid raw JSON object matching the requested schema. No markdown, no extra text.")
+        ]
+        try:
+            return _call(fallback if fallback is not None else primary, retry_msgs)
+        except Exception:
+            raise err
 
 
 @app.route('/recipes')
