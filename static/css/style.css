@@ -257,10 +257,32 @@ html, body {
 }
 
 @media (max-width: 640px) {
-    .grand-tab {
-        padding: 8px 12px;
-        font-size: 13px;
+    .grand-tabs-wrap {
+        width: 100%;
+        flex-wrap: nowrap;
         gap: 6px;
+        padding: 8px 0;
+    }
+
+    .grand-tab {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        padding: 7px 6px;
+        font-size: 11px;
+        gap: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .grand-tab .material-symbols-outlined {
+        font-size: 15px !important;
+        flex-shrink: 0;
+    }
+
+    .grand-tab span:not(.material-symbols-outlined) {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .grand-tab-badge {
