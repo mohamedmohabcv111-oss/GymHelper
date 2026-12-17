@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymHelper — Recipes Master</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
+  <nav class="grand-nav-bar" aria-label="Primary tabs">
+    <div class="mx-auto max-w-[1180px] px-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="grand-tabs-wrap">
+        <a href="/" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+          <span>Home</span>
+        </a>
+        <a href="/supplements" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medication</span>
+          <span>Supplements Master</span>
+          <span class="grand-tab-badge">Dr. Supplements</span>
+        </a>
+        <a href="/recipes" aria-current="page" class="grand-tab is-active">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+          <span>Recipes Master</span>
+          <span class="grand-tab-badge">Chef</span>
+        </a>
+      </div>
+      <span class="hidden md:inline text-[12px] text-ink-faint">Gourmet Nutrition Chef</span>
+    </div>
+  </nav>
+
+  <main class="mx-auto max-w-[960px] px-5 py-10 flex flex-col gap-8">
+    <header class="text-center flex flex-col gap-2">
+      <h1 class="text-3xl sm:text-4xl font-bold text-ink tracking-tight">Suggested Recipes</h1>
+      <p class="text-[14px] text-ink-soft">Filter by what you have at home or your active plan, then open any recipe for full step-by-step instructions.</p>
+    </header>
+
+    <section class="rounded-2xl border border-hairline bg-white/95 p-6 shadow-sm flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-[#e3f2fd] text-accent flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">skillet</span>
+          </span>
+          <h2 class="text-[16px] font-semibold text-ink">Find Recipes By</h2>
+        </div>
+
+        <div role="tablist" aria-label="Recipe source" class="inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
+          <button type="button" role="tab" id="mode-home-btn" aria-selected="true" class="rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all">
+            What's at Home
+          </button>
+          <button type="button" role="tab" id="mode-plan-btn" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all">
+            My Plan
+          </button>
+        </div>
+      </div>
+
+      <div id="home-ingredients-box" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5 relative">
+          <label for="ingredient-input" class="text-[12px] font-medium text-ink-soft">Add an ingredient you have</label>
+          <form id="add-ingredient-form" class="flex items-center gap-3">
+            <input
+              id="ingredient-input"
+              type="text"
+              placeholder="Start typing e.g. Eggs, Chicken Breast, Oats..."
+              autocomplete="off"
+              class="flex-1 rounded-xl border border-hairline-strong bg-panel px-4 py-2.5 text-[14px] text-ink focus:bg-white focus:border-accent focus:outline-none focus:ring-0"
+            >
+            <button type="submit" class="rounded-pill bg-[#98DEFF] text-[#004965] hover:bg-accent hover:text-white px-6 py-2.5 text-[14px] font-semibold transition-colors shrink-0">
+              + Add
+            </button>
+          </form>
+          <div id="ingredient-suggestions" class="hidden flex flex-wrap gap-1.5 pt-2"></div>
+        </div>
+
+        <div id="at-home-basket" class="rounded-xl border border-hairline bg-panel p-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">shopping_basket</span>
+              <span class="text-[13px] font-semibold text-ink">At Home Basket</span>
+              <span id="basket-count-badge" class="rounded-pill bg-[#e3f2fd] text-[#004965] px-2 py-0.5 text-[11px] font-semibold figure">0</span>
+            </div>
+            <button type="button" id="clear-basket-btn" class="hidden text-[12px] text-ink-soft hover:text-warn underline">
+              Clear all
+            </button>
+          </div>
+          <p id="basket-empty-msg" class="text-[12px] text-ink-faint">Your basket is empty. Type an ingredient above and click + Add to feed it to Chef GymHelper.</p>
+          <div id="ingredient-chips" class="hidden flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div id="plan-status-box" hidden class="hidden rounded-xl border border-hairline bg-panel p-4 flex flex-col gap-4">
+        {% if has_meal_plan and saved_meal_plans %}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">shopping_basket</span>
+            <span class="text-[13px] font-semibold text-ink">Select Saved Meal Plan</span>
+          </div>
+          <a href="/chat?tab=grocery" class="rounded-pill border border-accent bg-white text-accent hover:bg-accent hover:text-white px-4 py-1.5 text-[12px] font-semibold transition-colors">
+            Update in Meal Plan →
+          </a>
+        </div>
+
+        <div id="saved-plan-selector" class="flex flex-wrap gap-2"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-4 items-start pt-1">
+          <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-1.5">
+            <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Selected Plan</p>
+            <p id="selected-plan-title" class="text-[14px] font-bold text-ink"></p>
+            <p id="selected-plan-date" class="figure text-[11px] text-ink-faint"></p>
+            <p class="text-[12px] text-ink-soft mt-1">Chef GymHelper generates recipes using the foods shown on the right.</p>
+          </div>
+
+          <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-2">
+            <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Foods in This Plan</p>
+            <div id="selected-plan-preview" class="flex flex-col gap-1.5 text-[12px] text-ink-soft max-h-40 overflow-y-auto"></div>
+          </div>
+        </div>
+        {% else %}
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-ink-faint" aria-hidden="true">shopping_basket</span>
+              <span class="text-[13px] font-semibold text-ink">You don't have a meal plan set up yet</span>
+            </div>
+            <p class="text-[12px] text-ink-faint">Open the Coach Meal Plan tab and click Save meal plan first.</p>
+          </div>
+          <a href="/chat?tab=grocery" class="rounded-pill bg-accent text-white px-5 py-2 text-[13px] font-semibold hover:opacity-95">
+            Generate Your Plan →
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[18px] font-bold text-ink">Recipes For You</h2>
+        <span id="recipes-count-badge" class="rounded-pill bg-[#cbeaff] text-[#004965] px-3 py-1 text-[12px] font-semibold">4 recipes</span>
+      </div>
+
+      <div id="recipes-loading" class="hidden rounded-2xl border border-hairline bg-white p-10 text-center text-[14px] text-ink-soft">
+        Chef GymHelper is preparing your recipes and finding dish photos...
+      </div>
+
+      <div id="recipes-empty-plan" class="hidden rounded-2xl border border-hairline bg-white p-10 text-center flex flex-col items-center gap-3">
+        <p class="text-[15px] font-semibold text-ink">You don't have a meal plan set up yet</p>
+        <p class="text-[13px] text-ink-soft max-w-md">Go to the Coach Grocery tab to build and save your meal plan, and Chef GymHelper will turn it into gourmet recipes here.</p>
+        <a href="/chat?tab=grocery" class="rounded-pill bg-accent text-white px-6 py-2.5 text-[14px] font-semibold hover:opacity-95">
+          Generate Your Plan →
+        </a>
+      </div>
+
+      <div id="recipes-empty-home" class="hidden rounded-2xl border border-hairline bg-white p-10 text-center flex flex-col items-center gap-2">
+        <p class="text-[15px] font-semibold text-ink">Your At Home Basket is empty</p>
+        <p class="text-[13px] text-ink-soft max-w-md">Type an ingredient you have at home (like Eggs, Chicken Breast, or Oats) and click <strong>+ Add</strong> so Chef GymHelper can create recipes for you.</p>
+      </div>
+
+      <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+  </main>
+
+  <form id="recipe-detail-form" method="POST" action="/recipes/detail" class="hidden">
+    <input type="hidden" name="title" id="det-title">
+    <input type="hidden" name="goal_tag" id="det-goal">
+    <input type="hidden" name="prep_time" id="det-prep">
+    <input type="hidden" name="kcal" id="det-kcal">
+    <input type="hidden" name="protein" id="det-protein">
+    <input type="hidden" name="carbs" id="det-carbs">
+    <input type="hidden" name="image_url" id="det-image">
+    <input type="hidden" name="ingredients_hint" id="det-hints">
+  </form>
+
+  <script id="saved-plans-json" type="application/json">{{ saved_meal_plans|tojson|safe }}</script>
+
+  <script>
+    const PANTRY_SUGGESTIONS = [
+      'Chicken Breast', 'Eggs', 'Egg Whites', 'Oats', 'Rice', 'Greek Yogurt',
+      'Banana', 'Spinach', 'Tuna', 'Salmon', 'Avocado', 'Sweet Potato',
+      'Whey Protein', 'Pasta', 'Meatballs', 'Lean Beef', 'Turkey Breast',
+      'Broccoli', 'Olive Oil', 'Quinoa', 'Cottage Cheese', 'Almonds',
+      'Blueberries', 'Strawberries', 'Edamame', 'Peanut Butter', 'Garlic'
+    ];
+
+    const savedMealPlans = JSON.parse(document.getElementById('saved-plans-json').textContent || '[]');
+    const state = {
+      mode: 'home',
+      hasPlan: {{ 'true' if has_meal_plan else 'false' }},
+      selectedPlanId: savedMealPlans.length ? savedMealPlans[0].id : null,
+      basket: []
+    };
+
+    const planSelectorEl = document.getElementById('saved-plan-selector');
+    const selectedPlanTitleEl = document.getElementById('selected-plan-title');
+    const selectedPlanDateEl = document.getElementById('selected-plan-date');
+    const selectedPlanPreviewEl = document.getElementById('selected-plan-preview');
+
+    function renderPlanSelector() {
+      if (!planSelectorEl || !savedMealPlans.length) return;
+      planSelectorEl.innerHTML = '';
+      let activePlan = savedMealPlans[0];
+      savedMealPlans.forEach(function(p) {
+        if (String(p.id) === String(state.selectedPlanId)) activePlan = p;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSel = String(p.id) === String(state.selectedPlanId);
+        btn.className = isSel
+          ? 'rounded-pill bg-accent text-white px-3.5 py-1.5 text-[12px] font-semibold transition-all'
+          : 'rounded-pill border border-hairline-strong bg-white text-ink-soft hover:border-accent px-3.5 py-1.5 text-[12px] font-medium transition-all';
+        btn.textContent = p.title;
+        btn.addEventListener('click', function() {
+          state.selectedPlanId = p.id;
+          renderPlanSelector();
+          fetchRecipes();
+        });
+        planSelectorEl.appendChild(btn);
+      });
+
+      if (activePlan && selectedPlanTitleEl && selectedPlanPreviewEl) {
+        selectedPlanTitleEl.textContent = activePlan.title || 'Meal Plan';
+        if (selectedPlanDateEl) selectedPlanDateEl.textContent = 'Saved ' + (activePlan.created_at || '').slice(0, 10);
+        selectedPlanPreviewEl.innerHTML = '';
+        String(activePlan.content || '').split('\n').forEach(function(line) {
+          const clean = line.trim();
+          if (!clean) return;
+          const p = document.createElement('p');
+          p.className = 'leading-snug';
+          const colonIdx = clean.indexOf(':');
+          if (colonIdx > 0 && colonIdx < 24) {
+            const strong = document.createElement('strong');
+            strong.className = 'text-ink font-semibold';
+            strong.textContent = clean.slice(0, colonIdx + 1) + ' ';
+            p.appendChild(strong);
+            p.appendChild(document.createTextNode(clean.slice(colonIdx + 1).trim()));
+          } else {
+            p.textContent = clean;
+          }
+          selectedPlanPreviewEl.appendChild(p);
+        });
+      }
+    }
+
+    const chipsBox = document.getElementById('ingredient-chips');
+    const basketCountBadge = document.getElementById('basket-count-badge');
+    const basketEmptyMsg = document.getElementById('basket-empty-msg');
+    const clearBasketBtn = document.getElementById('clear-basket-btn');
+    const ingInput = document.getElementById('ingredient-input');
+    const suggBox = document.getElementById('ingredient-suggestions');
+    const recipesGrid = document.getElementById('recipes-grid');
+    const recipesLoading = document.getElementById('recipes-loading');
+    const recipesEmptyPlan = document.getElementById('recipes-empty-plan');
+    const recipesEmptyHome = document.getElementById('recipes-empty-home');
+    const countBadge = document.getElementById('recipes-count-badge');
+    const homeModeBtn = document.getElementById('mode-home-btn');
+    const planModeBtn = document.getElementById('mode-plan-btn');
+    const homeBox = document.getElementById('home-ingredients-box');
+    const planBox = document.getElementById('plan-status-box');
+
+    function renderBasket() {
+      chipsBox.innerHTML = '';
+      basketCountBadge.textContent = String(state.basket.length);
+      const hasItems = state.basket.length > 0;
+      basketEmptyMsg.classList.toggle('hidden', hasItems);
+      chipsBox.classList.toggle('hidden', !hasItems);
+      clearBasketBtn.classList.toggle('hidden', !hasItems);
+
+      state.basket.forEach(function(name, idx) {
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-3.5 py-1.5 text-[12px] font-semibold';
+
+        const label = document.createElement('span');
+        label.textContent = name;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'hover:opacity-75 text-[14px] leading-none font-bold';
+        removeBtn.textContent = '×';
+        removeBtn.title = 'Remove ' + name;
+        removeBtn.addEventListener('click', function() {
+          state.basket.splice(idx, 1);
+          renderBasket();
+          fetchRecipes();
+        });
+
+        pill.append(label, removeBtn);
+        chipsBox.appendChild(pill);
+      });
+    }
+
+    function addIngredient(rawName) {
+      const parts = String(rawName || '').split(',');
+      let added = false;
+      parts.forEach(function(part) {
+        const clean = part.trim();
+        if (!clean) return;
+        const exists = state.basket.some(function(item) {
+          return item.toLowerCase() === clean.toLowerCase();
+        });
+        if (!exists) {
+          state.basket.push(clean);
+          added = true;
+        }
+      });
+      ingInput.value = '';
+      suggBox.classList.add('hidden');
+      renderBasket();
+      if (added || state.basket.length) {
+        fetchRecipes();
+      }
+    }
+
+    clearBasketBtn.addEventListener('click', function() {
+      state.basket = [];
+      renderBasket();
+      fetchRecipes();
+    });
+
+    ingInput.addEventListener('input', function() {
+      const q = ingInput.value.trim().toLowerCase();
+      suggBox.innerHTML = '';
+      if (!q) {
+        suggBox.classList.add('hidden');
+        return;
+      }
+      const matches = PANTRY_SUGGESTIONS.filter(function(item) {
+        return item.toLowerCase().includes(q);
+      }).slice(0, 6);
+
+      if (!matches.length) {
+        suggBox.classList.add('hidden');
+        return;
+      }
+      suggBox.classList.remove('hidden');
+      matches.forEach(function(name) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rounded-pill border border-[#98DEFF] bg-[#eef8ff] text-[#004965] hover:bg-accent hover:text-white px-3 py-1 text-[12px] font-medium transition-colors';
+        btn.textContent = '+ ' + name;
+        btn.addEventListener('click', function() {
+          addIngredient(name);
+        });
+        suggBox.appendChild(btn);
+      });
+    });
+
+    document.getElementById('add-ingredient-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      addIngredient(ingInput.value);
+    });
+
+    function openRecipeDetail(recipe) {
+      document.getElementById('det-title').value = recipe.title || '';
+      document.getElementById('det-goal').value = recipe.goal_tag || '';
+      document.getElementById('det-prep').value = recipe.prep_time || '20 min';
+      document.getElementById('det-kcal').value = recipe.kcal || 450;
+      document.getElementById('det-protein').value = recipe.protein || 35;
+      document.getElementById('det-carbs').value = recipe.carbs || 45;
+      document.getElementById('det-image').value = recipe.image_url || '';
+      document.getElementById('det-hints').value = recipe.ingredients_hint || '';
+      document.getElementById('recipe-detail-form').submit();
+    }
+
+    function renderRecipes(recipes) {
+      recipesGrid.innerHTML = '';
+      const list = Array.isArray(recipes) ? recipes : [];
+      countBadge.textContent = list.length + (list.length === 1 ? ' recipe' : ' recipes');
+
+      list.forEach(function(r) {
+        const card = document.createElement('article');
+        card.className = 'rounded-2xl border border-hairline bg-white overflow-hidden shadow-sm flex flex-col';
+
+        if (r.image_url) {
+          const img = document.createElement('img');
+          img.src = r.image_url;
+          img.alt = r.title;
+          img.className = 'w-full h-52 object-cover bg-panel';
+          card.appendChild(img);
+        } else {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'w-full h-52 bg-panel flex items-center justify-center text-ink-faint text-[13px]';
+          placeholder.textContent = r.title;
+          card.appendChild(placeholder);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'p-5 flex flex-col gap-3 flex-1';
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex items-center justify-between gap-2';
+
+        const badge = document.createElement('span');
+        badge.className = 'rounded-pill bg-[#e3f2fd] text-[#004965] px-2.5 py-0.5 text-[11px] font-semibold';
+        badge.textContent = (r.goal_tag || 'Fit') + ' · ' + (r.prep_time || '20 min');
+
+        const macros = document.createElement('span');
+        macros.className = 'figure text-[12px] text-ink-soft';
+        macros.textContent = r.kcal + ' kcal · ' + r.protein + 'g';
+
+        metaRow.append(badge, macros);
+
+        const title = document.createElement('h3');
+        title.className = 'text-[17px] font-bold text-ink leading-snug';
+        title.textContent = r.title;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mt-auto w-full rounded-pill bg-accent text-white py-2.5 px-4 text-[13px] font-semibold hover:opacity-95 transition-opacity';
+        btn.textContent = 'View Recipe Details →';
+        btn.addEventListener('click', function() {
+          openRecipeDetail(r);
+        });
+
+        body.append(metaRow, title, btn);
+        card.appendChild(body);
+        recipesGrid.appendChild(card);
+      });
+    }
+
+    let latestFetchId = 0;
+    let activeAbort = null;
+
+    async function fetchRecipes() {
+      const reqId = ++latestFetchId;
+      if (activeAbort) {
+        try { activeAbort.abort(); } catch (e) {}
+        activeAbort = null;
+      }
+
+      recipesLoading.classList.add('hidden');
+      recipesEmptyPlan.classList.add('hidden');
+      recipesEmptyHome.classList.add('hidden');
+
+      if (state.mode === 'plan' && !state.hasPlan) {
+        recipesGrid.innerHTML = '';
+        countBadge.textContent = '0 recipes';
+        recipesEmptyPlan.classList.remove('hidden');
+        return;
+      }
+
+      if (state.mode === 'home' && !state.basket.length) {
+        recipesGrid.innerHTML = '';
+        countBadge.textContent = '0 recipes';
+        recipesEmptyHome.classList.remove('hidden');
+        return;
+      }
+
+      recipesLoading.classList.remove('hidden');
+      recipesGrid.innerHTML = '';
+      activeAbort = new AbortController();
+
+      try {
+        const res = await fetch('/api/recipes/suggest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: activeAbort.signal,
+          body: JSON.stringify({
+            mode: state.mode,
+            ingredients: state.basket,
+            plan_id: state.selectedPlanId
+          })
+        });
+        const data = await res.json();
+        if (reqId !== latestFetchId) return;
+        recipesLoading.classList.add('hidden');
+
+        if (state.mode === 'home' && !state.basket.length) {
+          recipesGrid.innerHTML = '';
+          countBadge.textContent = '0 recipes';
+          recipesEmptyHome.classList.remove('hidden');
+          return;
+        }
+
+        if (state.mode === 'plan' && data.has_plan === false) {
+          recipesEmptyPlan.classList.remove('hidden');
+          countBadge.textContent = '0 recipes';
+          return;
+        }
+        if (data && Array.isArray(data.recipes)) {
+          renderRecipes(data.recipes);
+        } else if (data && data.error) {
+          recipesGrid.innerHTML = '<p class="col-span-2 text-center text-[14px] text-warn">' + data.error + '</p>';
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (reqId !== latestFetchId) return;
+        recipesLoading.classList.add('hidden');
+        recipesGrid.innerHTML = '<p class="col-span-2 text-center text-[14px] text-warn">Could not load recipes. Please try again.</p>';
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const isHome = mode === 'home';
+      homeModeBtn.setAttribute('aria-selected', String(isHome));
+      planModeBtn.setAttribute('aria-selected', String(!isHome));
+      homeModeBtn.className = isHome
+        ? 'rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all'
+        : 'rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all';
+      planModeBtn.className = !isHome
+        ? 'rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all'
+        : 'rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all';
+      homeBox.hidden = !isHome;
+      homeBox.classList.toggle('hidden', !isHome);
+      planBox.hidden = isHome;
+      planBox.classList.toggle('hidden', isHome);
+      fetchRecipes();
+    }
+
+    homeModeBtn.addEventListener('click', function() { setMode('home'); });
+    planModeBtn.addEventListener('click', function() { setMode('plan'); });
+    const refreshPlanBtn = document.getElementById('refresh-plan-recipes-btn');
+    if (refreshPlanBtn) {
+      refreshPlanBtn.addEventListener('click', fetchRecipes);
+    }
+
+    renderPlanSelector();
+    renderBasket();
+    fetchRecipes();
+  </script>
+</body>
+</html>

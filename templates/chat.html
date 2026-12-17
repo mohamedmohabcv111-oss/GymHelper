@@ -18,21 +18,21 @@
 
   <aside id="log-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-panel overflow-y-auto px-6 py-5">
     <div class="flex items-center justify-between border-b border-hairline pb-0">
-      <div role="tablist" aria-label="Training log panels" class="flex items-center gap-4">
-        <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true" class="pb-2.5 text-[13px] font-semibold border-b-2 border-accent text-ink">
-          Plan
+      <div role="tablist" aria-label="Training log panels" class="flex items-center gap-3.5 overflow-x-auto">
+        <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap">
+          Workout Plan
         </button>
-        <button type="button" role="tab" id="tab-btn-saved" data-aside-tab="saved" aria-selected="false" class="pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink">
-          Saved <span id="saved-count-badge" class="figure text-[11px] text-ink-faint"></span>
+        <button type="button" role="tab" id="tab-btn-grocery" data-aside-tab="grocery" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
+          Meal Plan
         </button>
-        <button type="button" role="tab" id="tab-btn-prs" data-aside-tab="prs" aria-selected="false" class="pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink">
+        <button type="button" role="tab" id="tab-btn-prs" data-aside-tab="prs" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
           PRs <span id="pr-count-badge" class="figure text-[11px] text-ink-faint"></span>
         </button>
-        <button type="button" role="tab" id="tab-btn-grocery" data-aside-tab="grocery" aria-selected="false" class="pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink">
-          Grocery
+        <button type="button" role="tab" id="tab-btn-saved" data-aside-tab="saved" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
+          Saved <span id="saved-count-badge" class="figure text-[11px] text-ink-faint"></span>
         </button>
       </div>
-      <button type="button" id="aside-close-btn" class="lg:hidden pb-2 text-[13px] text-ink-soft hover:text-ink">
+      <button type="button" id="aside-close-btn" class="lg:hidden pb-2 text-[13px] text-ink-soft hover:text-ink shrink-0 ml-2">
         Close
       </button>
     </div>
@@ -79,7 +79,7 @@
           <span class="figure text-num-lg" data-plan="bmi">{{ profile.bmi }}</span>
         </div>
         <div class="relative mt-2.5 h-1 w-full bg-hairline rounded-none">
-          <div class="absolute top-[-3px] h-2.5 w-0.5 bg-ink" data-plan="bmi-marker" style="left: {{ bmi_pos }}%"></div>
+          <div class="absolute top-[-3px] h-2.5 w-0.5 bg-ink" data-plan="bmi-marker"></div>
         </div>
         <div class="mt-1.5 flex justify-between text-[11px] text-ink-faint figure">
           <span>18</span>
@@ -105,9 +105,9 @@
 
         <div class="mt-3">
           <div class="flex h-1.5 w-full overflow-hidden rounded-none">
-            <div class="bg-accent" data-plan-bar="protein" style="width: {{ plan.macro_pct.protein }}%"></div>
-            <div class="bg-accent/40" data-plan-bar="carbs" style="width: {{ plan.macro_pct.carbs }}%"></div>
-            <div class="bg-accent/15" data-plan-bar="fat" style="width: {{ plan.macro_pct.fat }}%"></div>
+            <div class="bg-accent" data-plan-bar="protein"></div>
+            <div class="bg-accent/40" data-plan-bar="carbs"></div>
+            <div class="bg-accent/15" data-plan-bar="fat"></div>
           </div>
           <div class="mt-2 flex justify-between text-[11px] text-ink-faint figure">
             <span>P <span data-plan="protein">{{ plan.targets.protein }}</span> g</span>
@@ -132,14 +132,20 @@
           <span id="ctx-readout" class="figure text-[11px] text-ink-faint">{{ ctx.used_tokens }} / {{ ctx.max_tokens }} tok · {{ ctx.message_count }}/{{ ctx.max_messages }}</span>
         </div>
         <div class="mt-2 h-0.5 w-full bg-hairline rounded-none overflow-hidden">
-          <div id="ctx-bar" class="h-0.5 bg-accent" style="width: {{ ctx_pct }}%"></div>
+          <div id="ctx-bar" class="h-0.5 bg-accent" data-pct="{{ ctx_pct }}"></div>
         </div>
+      </div>
+
+      <div class="mt-5 pt-3 border-t border-hairline flex flex-col gap-2">
+        <button type="button" id="plan-save-workout-btn" class="w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity">
+          Save workout plan
+        </button>
+        <p id="workout-save-status" class="hidden text-[12px]"></p>
       </div>
     </div>
 
     <div id="panel-tab-saved" role="tabpanel" hidden class="hidden pt-4 flex-col gap-3">
-      <p class="text-[12px] text-ink-soft pb-2 border-b border-hairline">Important meal &amp; workout plans stay saved here across sessions, even as chat history rotates.</p>
-      <div id="saved-plans-list" class="flex flex-col"></div>
+      <p class="text-[12px] text-ink-soft pb-2 border-b border-hairline">Your saved meal plans and workout plans are shown in the main view. They stay synced across sessions and feed Recipes Master.</p>
     </div>
 
     <div id="panel-tab-prs" role="tabpanel" hidden class="hidden pt-4 flex-col gap-4">
@@ -181,36 +187,23 @@
     </div>
 
     <div id="panel-tab-grocery" role="tabpanel" hidden class="hidden pt-4 flex-col gap-4">
-      <div class="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
-        <label class="flex items-center gap-2">
-          <span class="text-[12px] text-ink-soft">Period</span>
-          <select id="grocery-days" class="rounded-field border border-hairline-strong bg-thread px-2 py-1 figure text-[13px] text-ink focus:border-accent focus:outline-none focus:ring-0">
-            <option value="1">1 d</option>
-            <option value="3">3 d</option>
-            <option value="7" selected>7 d</option>
-            <option value="14">14 d</option>
-          </select>
-        </label>
-        <div class="flex items-center gap-3">
-          <span id="grocery-progress" class="figure text-[12px] text-ink-faint">0 / 0</span>
-          <button type="button" id="grocery-reset-btn" class="text-[12px] text-ink-soft hover:text-ink underline">
-            Reset
-          </button>
-        </div>
+      <div class="pb-2 border-b border-hairline">
+        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Meal Plan</p>
+        <p class="mt-1.5 text-[12px] text-ink-soft">Agree on your daily meal plan with the Coach in chat, then click below to format and save it to your Saved tab &amp; Recipes Master.</p>
       </div>
 
-      <button type="button" id="grocery-generate-btn" class="w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95">
-        Generate from meal plan
+      <button type="button" id="grocery-generate-btn" class="w-full rounded-field bg-accent text-white py-2.5 px-3 text-[13px] font-semibold hover:opacity-95">
+        Save meal plan
       </button>
 
-      <div id="grocery-list" class="flex flex-col"></div>
+      <p id="meal-save-status" class="hidden text-[12px]"></p>
     </div>
   </aside>
 
   <div class="flex-1 flex flex-col min-w-0 bg-thread">
     <header class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Change Stats">
+        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Home">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div class="min-w-0">
@@ -236,9 +229,9 @@
             </span>
           </div>
           <div class="flex h-1 w-28 overflow-hidden rounded-none">
-            <div class="bg-accent" data-plan-bar="protein" style="width: {{ plan.macro_pct.protein }}%"></div>
-            <div class="bg-accent/40" data-plan-bar="carbs" style="width: {{ plan.macro_pct.carbs }}%"></div>
-            <div class="bg-accent/15" data-plan-bar="fat" style="width: {{ plan.macro_pct.fat }}%"></div>
+            <div class="bg-accent" data-plan-bar="protein"></div>
+            <div class="bg-accent/40" data-plan-bar="carbs"></div>
+            <div class="bg-accent/15" data-plan-bar="fat"></div>
           </div>
         </div>
         <button type="button" id="clear-chat-btn" class="rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
@@ -250,10 +243,16 @@
       </div>
     </header>
 
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
+    <main id="chat-main-view" class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
       <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
         <article class="msg-coach" id="welcome-article">
-          <div id="initial-thread-content" data-raw="{{ initial_message }}" class="thread-content"></div>
+          <div id="initial-thread-content" data-raw="{{ initial_state.workout_welcome }}" class="thread-content"></div>
+        </article>
+      </div>
+
+      <div id="chat-messages-meal" hidden class="hidden flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
+        <article class="msg-coach" id="welcome-article-meal">
+          <div id="initial-thread-content-meal" data-raw="{{ initial_state.meal_welcome }}" class="thread-content"></div>
         </article>
       </div>
 
@@ -282,16 +281,75 @@
         </form>
       </div>
     </main>
+
+    <main id="saved-main-view" hidden class="hidden flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 py-8 flex-col gap-6 overflow-y-auto">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Saved Basket</p>
+          <h2 class="mt-1 text-num-lg font-sans text-ink">Your Saved Plans</h2>
+        </div>
+
+        <div role="tablist" aria-label="Saved plan type" class="inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
+          <button type="button" role="tab" id="saved-subtab-meal" data-saved-subtab="meal" aria-selected="true" class="rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all">
+            Saved Meal Plans
+          </button>
+          <button type="button" role="tab" id="saved-subtab-workout" data-saved-subtab="workout" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all">
+            Saved Workout Plans
+          </button>
+        </div>
+      </div>
+
+      <div id="saved-main-list" class="flex flex-col gap-3"></div>
+    </main>
+  </div>
+
+  <div id="tab-setup-modal" hidden class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-card border border-hairline bg-thread p-6 shadow-lg flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Tab Setup</p>
+          <h3 id="modal-title" class="mt-1 text-num-md text-ink">Set up your plan</h3>
+        </div>
+        <button type="button" id="modal-close-btn" class="text-ink-faint hover:text-ink text-[18px] leading-none">×</button>
+      </div>
+
+      <form id="modal-setup-form" class="flex flex-col gap-5">
+        <div id="modal-workout-fields" class="hidden flex-col gap-3">
+          <p class="text-[13px] text-ink-soft">Choose your workout split so your Workout Coach focuses strictly on your training:</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <button type="button" data-modal-split="full_body" class="m-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold">Full Body</button>
+            <button type="button" data-modal-split="pull" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Pull</button>
+            <button type="button" data-modal-split="push" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Push</button>
+            <button type="button" data-modal-split="legs" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Legs</button>
+            <button type="button" data-modal-split="arms" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Arms</button>
+          </div>
+        </div>
+
+        <div id="modal-meal-fields" class="hidden flex-col gap-3">
+          <p class="text-[13px] text-ink-soft">Set your target weight change so your Gourmet Nutritionist calculates exact daily calories &amp; macros:</p>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5">
+              <span id="modal-kg-label" class="text-[12px] font-medium text-ink-soft">How much weight to gain (kg)?</span>
+              <input id="modal-target-kg" type="number" min="0.5" max="30" step="0.5" value="4" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[12px] font-medium text-ink-soft">In how many days?</span>
+              <input id="modal-target-days" type="number" min="14" max="365" step="1" value="60" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-field bg-accent text-white py-2.5 px-4 text-[14px] font-semibold hover:opacity-95">
+          Save &amp; Start Chat
+        </button>
+      </form>
+    </div>
   </div>
 
   <template id="tpl-coach">
     <article class="msg-coach">
       <p class="msg-status" data-status hidden></p>
       <div class="thread-content"></div>
-      <div class="mt-2 flex items-center gap-3 text-[11px] text-ink-faint">
-        <button type="button" data-save-type="meal" class="hover:text-ink underline">Save meal plan</button>
-        <button type="button" data-save-type="workout" class="hover:text-ink underline">Save workout plan</button>
-      </div>
     </article>
   </template>
 
@@ -299,34 +357,47 @@
     <article class="msg-user"><div class="msg-user-body"></div></article>
   </template>
 
-  <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
-  <script id="initial-state" type="application/json">{{ initial_state|tojson|safe }}</script>
+  <script id="profile-data" type="text/plain">{{ profile|tojson|safe }}</script>
+  <script id="initial-state" type="text/plain">{{ initial_state|tojson|safe }}</script>
+  <script id="plan-data" type="text/plain">{{ plan|tojson|safe }}</script>
 
   <script>
     const messagesBox = document.getElementById('chat-messages');
+    const messagesBoxMeal = document.getElementById('chat-messages-meal');
     const chatForm = document.getElementById('chat-form');
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
     const typingIndicator = document.getElementById('typing-indicator');
     const initialContent = document.getElementById('initial-thread-content');
+    const initialContentMeal = document.getElementById('initial-thread-content-meal');
     const welcomeArticle = document.getElementById('welcome-article');
+    const welcomeArticleMeal = document.getElementById('welcome-article-meal');
+    const tabSetupModal = document.getElementById('tab-setup-modal');
+    const modalWorkoutFields = document.getElementById('modal-workout-fields');
+    const modalMealFields = document.getElementById('modal-meal-fields');
+    const modalTitleEl = document.getElementById('modal-title');
+    const modalKgLabel = document.getElementById('modal-kg-label');
+    const modalTargetKg = document.getElementById('modal-target-kg');
+    const modalTargetDays = document.getElementById('modal-target-days');
     const tplCoach = document.getElementById('tpl-coach');
     const tplUser = document.getElementById('tpl-user');
     const logAside = document.getElementById('log-aside');
     const asideOpenBtn = document.getElementById('aside-open-btn');
     const asideCloseBtn = document.getElementById('aside-close-btn');
-    const savedPlansListEl = document.getElementById('saved-plans-list');
     const savedCountBadge = document.getElementById('saved-count-badge');
+    const savedMainListEl = document.getElementById('saved-main-list');
+    const chatMainView = document.getElementById('chat-main-view');
+    const savedMainView = document.getElementById('saved-main-view');
+    const mealSaveStatusEl = document.getElementById('meal-save-status');
+    const workoutSaveStatusEl = document.getElementById('workout-save-status');
     const prListEl = document.getElementById('pr-list');
     const prCountBadge = document.getElementById('pr-count-badge');
-    const groceryListEl = document.getElementById('grocery-list');
-    const groceryDaysSelect = document.getElementById('grocery-days');
-    const groceryProgressEl = document.getElementById('grocery-progress');
     const ctxReadoutEl = document.getElementById('ctx-readout');
     const ctxBarEl = document.getElementById('ctx-bar');
 
     let clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
     const serverInit = JSON.parse(document.getElementById('initial-state').textContent || '{}');
+    let initialPlan = JSON.parse(document.getElementById('plan-data').textContent || '{}');
     const userId = (serverInit.user && serverInit.user.user_id) || 'guest';
     const prsStorageKey = 'gymhelper_' + userId + '_prs';
     const groceryStorageKey = 'gymhelper_' + userId + '_grocery';
@@ -335,14 +406,18 @@
     let prRecords = (Array.isArray(serverInit.records) && serverInit.records.length)
       ? serverInit.records
       : loadJSON(prsStorageKey, []);
+    const hasMealChatHistory = Array.isArray(serverInit.recent_meal_messages)
+      && serverInit.recent_meal_messages.some(function(m) { return m && m.role !== 'user'; });
     let localGrocery = loadJSON(groceryStorageKey, { days: 7, purchased: {}, list: null, items: [] });
     let groceryState = {
       days: (serverInit.grocery_list && serverInit.grocery_list.days) || localGrocery.days || 7,
       purchased: localGrocery.purchased || {},
-      list: serverInit.grocery_list || localGrocery.list || null,
-      items: (Array.isArray(serverInit.last_meal_items) && serverInit.last_meal_items.length)
-        ? serverInit.last_meal_items
-        : (localGrocery.items || [])
+      list: hasMealChatHistory ? (serverInit.grocery_list || localGrocery.list || null) : null,
+      items: hasMealChatHistory
+        ? ((Array.isArray(serverInit.last_meal_items) && serverInit.last_meal_items.length)
+            ? serverInit.last_meal_items
+            : (localGrocery.items || []))
+        : []
     };
     let lastMealItems = Array.isArray(groceryState.items) ? groceryState.items : [];
 
@@ -363,15 +438,152 @@
       }
     }
 
-    function switchAsideTab(tabName) {
+    const sessionConfiguredKey = 'gymhelper_' + userId + '_configured_tabs';
+    let sessionConfigured = {};
+    try {
+      sessionConfigured = JSON.parse(sessionStorage.getItem(sessionConfiguredKey) || '{}') || {};
+    } catch (e) {
+      sessionConfigured = {};
+    }
+    function saveSessionConfigured() {
+      try {
+        sessionStorage.setItem(sessionConfiguredKey, JSON.stringify({
+          workout: configuredWorkout,
+          meal: configuredMeal
+        }));
+      } catch (e) {}
+    }
+
+    let activeAsideTab = 'plan';
+    let activeSavedSubtab = 'meal';
+    let configuredWorkout = clientProfile.plan_mode === 'workout'
+      || Boolean(sessionConfigured.workout)
+      || (Array.isArray(serverInit.recent_messages) && serverInit.recent_messages.length > 0);
+    let configuredMeal = clientProfile.plan_mode === 'diet'
+      || Boolean(sessionConfigured.meal)
+      || (Array.isArray(serverInit.recent_meal_messages) && serverInit.recent_meal_messages.length > 0);
+    saveSessionConfigured();
+    let modalMode = 'workout';
+    let modalSplitChoice = clientProfile.split || 'full_body';
+    let lastCoachReplyText = '';
+    let lastMealReplyText = '';
+
+    function getActiveMessageBox() {
+      return activeAsideTab === 'grocery' ? messagesBoxMeal : messagesBox;
+    }
+
+    function openSetupModal(mode) {
+      modalMode = mode;
+      if (!tabSetupModal) return;
+      if (mode === 'workout') {
+        modalTitleEl.textContent = 'Workout Plan Setup';
+        modalWorkoutFields.classList.remove('hidden');
+        modalWorkoutFields.classList.add('flex');
+        modalMealFields.classList.add('hidden');
+        modalMealFields.classList.remove('flex');
+        document.querySelectorAll('.m-split-btn').forEach(function(btn) {
+          const active = btn.getAttribute('data-modal-split') === modalSplitChoice;
+          btn.className = active
+            ? 'm-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold'
+            : 'm-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold';
+        });
+      } else {
+        modalTitleEl.textContent = 'Meal Plan Setup';
+        modalMealFields.classList.remove('hidden');
+        modalMealFields.classList.add('flex');
+        modalWorkoutFields.classList.add('hidden');
+        modalWorkoutFields.classList.remove('flex');
+        modalKgLabel.textContent = clientProfile.goal === 'cut'
+          ? 'How much weight to lose (kg)?'
+          : 'How much weight to gain (kg)?';
+        modalTargetKg.value = clientProfile.target_kg || 4;
+        modalTargetDays.value = clientProfile.target_days || 60;
+      }
+      tabSetupModal.hidden = false;
+      tabSetupModal.classList.remove('hidden');
+    }
+
+    function closeSetupModal() {
+      if (!tabSetupModal) return;
+      tabSetupModal.hidden = true;
+      tabSetupModal.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.m-split-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        modalSplitChoice = btn.getAttribute('data-modal-split');
+        document.querySelectorAll('.m-split-btn').forEach(function(b) {
+          const active = b.getAttribute('data-modal-split') === modalSplitChoice;
+          b.className = active
+            ? 'm-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold'
+            : 'm-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold';
+        });
+      });
+    });
+
+    document.getElementById('modal-close-btn').addEventListener('click', closeSetupModal);
+    document.getElementById('modal-setup-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const displayName = (serverInit.user && serverInit.user.display_name) || 'Guest';
+      const greeting = displayName !== 'Guest' ? ('Hey ' + displayName + '!') : 'Hey there!';
+      const goalCap = String(clientProfile.goal || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
+      const bmiVal = clientProfile.bmi || (clientProfile.height ? (Number(clientProfile.weight) / Math.pow(Number(clientProfile.height) / 100, 2)).toFixed(1) : '');
+      const statsLine = '- **Current Stats:** ' + clientProfile.weight + ' kg · ' + clientProfile.height + ' cm · ' + clientProfile.age + ' years old (BMI ' + bmiVal + ')';
+
+      if (modalMode === 'workout') {
+        clientProfile.plan_mode = 'workout';
+        clientProfile.split = modalSplitChoice;
+        configuredWorkout = true;
+        if (initialContent) {
+          const splitTitle = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+          const raw = greeting + ' I am GymHelper, your personal workout coach. I have your profile loaded and ready:\n\n'
+            + statsLine + '\n'
+            + '- **Primary Goal:** ' + goalCap + '\n'
+            + '- **Workout Focus:** ' + splitTitle + ' Split\n\n'
+            + 'What exercises, sets, or workout advice would you like to tackle first?';
+          initialContent.setAttribute('data-raw', raw);
+          initialContent.innerHTML = renderMarkdown(raw);
+        }
+      } else {
+        clientProfile.plan_mode = 'diet';
+        clientProfile.target_kg = parseFloat(modalTargetKg.value) || 4;
+        clientProfile.target_days = parseInt(modalTargetDays.value, 10) || 60;
+        configuredMeal = true;
+        if (initialContentMeal) {
+          const raw = greeting + ' I am GymHelper, your gourmet nutrition coach. I have your profile loaded and ready:\n\n'
+            + statsLine + '\n'
+            + '- **Primary Goal:** ' + goalCap + '\n'
+            + '- **Target Change:** ' + clientProfile.target_kg + ' kg in ' + clientProfile.target_days + ' days\n\n'
+            + 'What calories, macros, or meal planning questions can I help you with today?';
+          initialContentMeal.setAttribute('data-raw', raw);
+          initialContentMeal.innerHTML = renderMarkdown(raw);
+        }
+      }
+      saveSessionConfigured();
+      try {
+        const res = await fetch('/api/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(clientProfile)
+        });
+        if (res.ok) {
+          const previewData = await res.json();
+          renderPlan(previewData, clientProfile);
+        }
+      } catch (err) {}
+      closeSetupModal();
+    });
+
+    function switchAsideTab(tabName, skipModal) {
+      activeAsideTab = tabName || 'plan';
       document.querySelectorAll('[data-aside-tab]').forEach(function(btn) {
         const active = btn.getAttribute('data-aside-tab') === tabName;
         btn.setAttribute('aria-selected', String(active));
         btn.className = active
-          ? 'pb-2.5 text-[13px] font-semibold border-b-2 border-accent text-ink'
-          : 'pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink';
+          ? 'pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap'
+          : 'pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap';
       });
-      ['plan', 'saved', 'prs', 'grocery'].forEach(function(name) {
+      ['plan', 'grocery', 'prs', 'saved'].forEach(function(name) {
         const panel = document.getElementById('panel-tab-' + name);
         if (!panel) return;
         const active = name === tabName;
@@ -381,7 +593,57 @@
           panel.classList.toggle('flex', active);
         }
       });
+
+      const isSaved = tabName === 'saved';
+      const isMeal = tabName === 'grocery';
+      if (chatMainView && savedMainView) {
+        chatMainView.hidden = isSaved;
+        chatMainView.classList.toggle('hidden', isSaved);
+        savedMainView.hidden = !isSaved;
+        savedMainView.classList.toggle('hidden', !isSaved);
+        savedMainView.classList.toggle('flex', isSaved);
+      }
+      if (messagesBox && messagesBoxMeal) {
+        messagesBox.hidden = isMeal;
+        messagesBox.classList.toggle('hidden', isMeal);
+        messagesBoxMeal.hidden = !isMeal;
+        messagesBoxMeal.classList.toggle('hidden', !isMeal);
+      }
+      if (isMeal && serverInit.meal_context) renderContext(serverInit.meal_context);
+      else if (!isMeal && serverInit.workout_context) renderContext(serverInit.workout_context);
+
+      if (isSaved && logAside && !logAside.classList.contains('lg:flex')) {
+        logAside.classList.add('hidden');
+        logAside.classList.remove('flex');
+      }
+
+      if (!skipModal) {
+        if (tabName === 'plan' && !configuredWorkout) {
+          openSetupModal('workout');
+        } else if (tabName === 'grocery' && !configuredMeal) {
+          openSetupModal('meal');
+        }
+      }
+      scrollToBottom();
     }
+
+    function switchSavedSubtab(subtab) {
+      activeSavedSubtab = subtab === 'workout' ? 'workout' : 'meal';
+      document.querySelectorAll('[data-saved-subtab]').forEach(function(btn) {
+        const active = btn.getAttribute('data-saved-subtab') === activeSavedSubtab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = active
+          ? 'rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all'
+          : 'rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all';
+      });
+      renderSavedPlans(savedPlans);
+    }
+
+    document.querySelectorAll('[data-saved-subtab]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        switchSavedSubtab(btn.getAttribute('data-saved-subtab'));
+      });
+    });
 
     document.querySelectorAll('[data-aside-tab]').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -507,46 +769,69 @@
     function renderSavedPlans(plans) {
       savedPlans = Array.isArray(plans) ? plans : [];
       savedCountBadge.textContent = savedPlans.length ? '(' + savedPlans.length + ')' : '';
-      savedPlansListEl.textContent = '';
+      if (!savedMainListEl) return;
+      savedMainListEl.textContent = '';
 
-      if (!savedPlans.length) {
-        const empty = document.createElement('p');
-        empty.className = 'text-[13px] text-ink-faint py-3';
-        empty.textContent = 'No saved plans yet. Click "Save meal plan" or "Save workout plan" under any coach reply, or ask the coach to save a plan.';
-        savedPlansListEl.appendChild(empty);
+      const filtered = savedPlans.filter(function(item) {
+        if (activeSavedSubtab === 'meal') return item.plan_type === 'meal';
+        return item.plan_type !== 'meal';
+      });
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-card border border-hairline bg-panel p-6 text-center text-[13px] text-ink-soft';
+        empty.textContent = activeSavedSubtab === 'meal'
+          ? 'No saved meal plans yet. Go to the Meal Plan tab, build one with the Coach, and click Save meal plan.'
+          : 'No saved workout plans yet. Go to the Workout Plan tab and click Save workout plan.';
+        savedMainListEl.appendChild(empty);
         return;
       }
 
-      savedPlans.forEach(function(item) {
+      filtered.forEach(function(item) {
         const row = document.createElement('div');
-        row.className = 'py-3 border-b border-hairline flex flex-col gap-1.5';
-
-        const top = document.createElement('div');
-        top.className = 'flex items-baseline justify-between gap-2';
+        row.className = 'rounded-card border border-hairline bg-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
 
         const left = document.createElement('div');
-        left.className = 'flex items-baseline gap-2 min-w-0';
+        left.className = 'flex flex-col gap-1.5 min-w-0 flex-1';
 
-        const tag = document.createElement('span');
-        tag.className = 'figure text-[11px] uppercase text-ink-faint shrink-0';
-        tag.textContent = item.plan_type || 'plan';
+        const headerLine = document.createElement('div');
+        headerLine.className = 'flex flex-wrap items-center gap-2';
 
-        const title = document.createElement('span');
-        title.className = 'text-[13px] font-semibold text-ink truncate';
+        const title = document.createElement('h3');
+        title.className = 'text-[15px] font-semibold text-ink';
         title.textContent = item.title;
 
-        left.append(tag, title);
-
-        const right = document.createElement('div');
-        right.className = 'flex items-center gap-2 shrink-0';
+        const purposeBadge = document.createElement('span');
+        const lowerTitle = String(item.title || '').toLowerCase();
+        const isCut = lowerTitle.indexOf('cut') !== -1;
+        purposeBadge.className = isCut
+          ? 'rounded-pill bg-[#ffe8e8] text-[#93000A] px-2.5 py-0.5 text-[11px] font-semibold'
+          : 'rounded-pill bg-[#e8f5e9] text-[#15803D] px-2.5 py-0.5 text-[11px] font-semibold';
+        purposeBadge.textContent = isCut ? 'Cutting' : 'Bulking';
 
         const stamp = document.createElement('span');
         stamp.className = 'figure text-[11px] text-ink-faint';
         stamp.textContent = (item.created_at || '').slice(0, 10);
 
+        headerLine.append(title, purposeBadge, stamp);
+
+        const preview = document.createElement('p');
+        preview.className = 'text-[13px] text-ink-soft line-clamp-2';
+        preview.textContent = String(item.content || '').replace(/\n+/g, ' · ');
+
+        left.append(headerLine, preview);
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2.5 shrink-0';
+
+        const viewLink = document.createElement('a');
+        viewLink.href = '/plans/' + item.id;
+        viewLink.className = 'rounded-field bg-accent text-white px-4 py-2 text-[12px] font-semibold hover:opacity-95 whitespace-nowrap';
+        viewLink.textContent = 'Details →';
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'text-[12px] text-ink-faint hover:text-warn';
+        delBtn.className = 'rounded-field border border-hairline-strong bg-thread px-2.5 py-2 text-[12px] text-ink-faint hover:text-warn';
         delBtn.textContent = '×';
         delBtn.title = 'Delete saved plan';
         delBtn.addEventListener('click', async function() {
@@ -555,47 +840,46 @@
             if (!res.ok) return;
             const data = await res.json();
             renderSavedPlans(data.plans || []);
-          } catch (e) {
-            // Keep UI unchanged on failure.
-          }
+          } catch (e) {}
         });
 
-        right.append(stamp, delBtn);
-        top.append(left, right);
-
-        const details = document.createElement('details');
-        const summary = document.createElement('summary');
-        summary.className = 'text-[12px] text-ink-soft cursor-pointer select-none';
-        summary.textContent = 'View details';
-
-        const body = document.createElement('div');
-        body.className = 'thread-content mt-2 text-[13px]';
-        body.innerHTML = renderMarkdown(item.content || '');
-        stackMealTables(body);
-
-        details.append(summary, body);
-        row.append(top, details);
-        savedPlansListEl.appendChild(row);
+        right.append(viewLink, delBtn);
+        row.append(left, right);
+        savedMainListEl.appendChild(row);
       });
     }
 
+    function goalPurposeLabel() {
+      const g = String(clientProfile.goal || 'bulk').toLowerCase();
+      return g === 'cut' ? 'Cutting' : 'Bulking';
+    }
+
     async function saveCoachPlan(planType, rawText, btn) {
-      const firstLine = String(rawText || '').split('\n').find(function(l) { return l.trim(); }) || '';
-      const cleanTitle = firstLine.replace(/[#*`]/g, '').trim().slice(0, 60) || ('Saved ' + planType + ' plan');
+      const purpose = goalPurposeLabel();
+      const title = planType === 'meal'
+        ? 'Meal Plan for ' + purpose
+        : 'Workout Plan for ' + purpose + ' (' + String(clientProfile.split || 'full_body').replace(/_/g, ' ') + ')';
       try {
         const res = await fetch('/api/plans', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             plan_type: planType,
-            title: cleanTitle,
-            content: rawText
+            title: title,
+            content: rawText,
+            upsert: true
           })
         });
         if (!res.ok) return;
         const data = await res.json();
         renderSavedPlans(data.plans || []);
-        if (btn) btn.textContent = 'Saved';
+        if (btn) {
+          const prevText = btn.textContent;
+          btn.textContent = 'Saved ✓';
+          setTimeout(function() {
+            btn.textContent = prevText;
+          }, 1500);
+        }
       } catch (e) {
         // Ignore transient save errors.
       }
@@ -704,65 +988,36 @@
       });
     }
 
-    function renderGroceryList(grocery) {
-      groceryListEl.textContent = '';
-      if (!grocery || !Array.isArray(grocery.categories) || !grocery.categories.length) {
-        groceryProgressEl.textContent = '0 / 0';
-        const empty = document.createElement('p');
-        empty.className = 'text-[13px] text-ink-faint py-3';
-        empty.textContent = 'No grocery list yet. Validate a meal plan in chat or click Generate above.';
-        groceryListEl.appendChild(empty);
-        return;
-      }
+    function renderGroceryList() {}
 
-      const purchasedMap = groceryState.purchased || {};
-      let checkedCount = 0;
-      let totalCount = 0;
-
+    async function saveGeneratedMealPlanFromGrocery(grocery) {
+      if (!grocery || !Array.isArray(grocery.categories) || !grocery.categories.length) return;
+      const lines = [];
       grocery.categories.forEach(function(cat) {
-        const header = document.createElement('p');
-        header.className = 'text-[11px] uppercase tracking-wider text-ink-faint font-semibold pt-3 pb-1 border-b border-hairline';
-        header.textContent = cat.name;
-        groceryListEl.appendChild(header);
-
-        cat.items.forEach(function(item) {
-          totalCount += 1;
-          const isChecked = Boolean(purchasedMap[item.id]);
-          if (isChecked) checkedCount += 1;
-
-          const row = document.createElement('label');
-          row.className = 'flex items-center justify-between gap-3 py-2 border-b border-hairline cursor-pointer';
-
-          const left = document.createElement('span');
-          left.className = 'flex items-center gap-2.5 min-w-0';
-
-          const box = document.createElement('input');
-          box.type = 'checkbox';
-          box.checked = isChecked;
-          box.className = 'rounded-field border-hairline-strong text-accent focus:ring-0';
-          box.addEventListener('change', function() {
-            groceryState.purchased[item.id] = box.checked;
-            saveJSON(groceryStorageKey, groceryState);
-            renderGroceryList(grocery);
-          });
-
-          const label = document.createElement('span');
-          label.className = isChecked
-            ? 'text-[13px] text-ink-faint line-through truncate'
-            : 'text-[13px] text-ink truncate';
-          label.textContent = item.name;
-
-          const qty = document.createElement('span');
-          qty.className = 'figure text-[13px] text-ink-soft shrink-0';
-          qty.textContent = item.display_qty;
-
-          left.append(box, label);
-          row.append(left, qty);
-          groceryListEl.appendChild(row);
-        });
+        const names = (cat.items || []).map(function(i) { return i.name + ' (' + i.display_qty + ')'; });
+        if (names.length) lines.push(cat.name + ': ' + names.join(', '));
       });
-
-      groceryProgressEl.textContent = checkedCount + ' / ' + totalCount;
+      if (!lines.length) return;
+      try {
+        const res = await fetch('/api/plans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            plan_type: 'meal',
+            title: 'Meal Plan for ' + goalPurposeLabel(),
+            content: lines.join('\n'),
+            upsert: true
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.plans)) renderSavedPlans(data.plans);
+          if (mealSaveStatusEl) {
+            mealSaveStatusEl.className = 'text-[12px] text-accent font-medium';
+            mealSaveStatusEl.textContent = 'Saved to Saved tab & Recipes Master ✓';
+          }
+        }
+      } catch (e) {}
     }
 
     async function rebuildGroceryFromMealItems(days) {
@@ -779,10 +1034,8 @@
         groceryState.list = grocery;
         groceryState.items = lastMealItems;
         saveJSON(groceryStorageKey, groceryState);
-        renderGroceryList(grocery);
-      } catch (e) {
-        // Keep last grocery list if offline.
-      }
+        await saveGeneratedMealPlanFromGrocery(grocery);
+      } catch (e) {}
     }
 
     document.getElementById('pr-form').addEventListener('submit', function(e) {
@@ -811,69 +1064,102 @@
       chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
     });
 
-    groceryDaysSelect.value = String(groceryState.days || 7);
-    groceryDaysSelect.addEventListener('change', function() {
-      const days = parseInt(groceryDaysSelect.value, 10) || 7;
-      groceryState.days = days;
-      saveJSON(groceryStorageKey, groceryState);
-      if (lastMealItems.length) {
-        rebuildGroceryFromMealItems(days);
-      }
-    });
-
-    document.getElementById('grocery-reset-btn').addEventListener('click', function() {
-      groceryState.purchased = {};
-      saveJSON(groceryStorageKey, groceryState);
-      renderGroceryList(groceryState.list);
-    });
-
     document.getElementById('grocery-generate-btn').addEventListener('click', function() {
-      const days = parseInt(groceryDaysSelect.value, 10) || 7;
+      if (!lastMealReplyText) {
+        if (mealSaveStatusEl) {
+          mealSaveStatusEl.className = 'text-[12px] text-warn font-medium';
+          mealSaveStatusEl.textContent = 'Please generate a meal plan with your GymHelper first.';
+        }
+        return;
+      }
       if (lastMealItems.length) {
-        rebuildGroceryFromMealItems(days);
+        rebuildGroceryFromMealItems(1);
       } else {
-        userInput.value = 'Create a validated 1-day meal plan and generate a ' + days + '-day grocery list.';
-        chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        saveCoachPlan('meal', lastMealReplyText, document.getElementById('grocery-generate-btn'));
+        if (mealSaveStatusEl) {
+          mealSaveStatusEl.className = 'text-[12px] text-accent font-medium';
+          mealSaveStatusEl.textContent = 'Saved to Saved tab & Recipes Master ✓';
+        }
       }
     });
 
     document.getElementById('clear-chat-btn').addEventListener('click', async function() {
       try {
-        const res = await fetch('/api/chat/clear', { method: 'POST' });
+        const res = await fetch('/api/chat/clear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tab: activeAsideTab })
+        });
         if (!res.ok) return;
         const data = await res.json();
-        messagesBox.textContent = '';
-        if (welcomeArticle) messagesBox.appendChild(welcomeArticle);
+        const box = getActiveMessageBox();
+        const welcome = activeAsideTab === 'grocery' ? welcomeArticleMeal : welcomeArticle;
+        box.textContent = '';
+        if (welcome) box.appendChild(welcome);
+        if (activeAsideTab === 'grocery') {
+          lastMealReplyText = '';
+          lastMealItems = [];
+          groceryState.items = [];
+          groceryState.list = null;
+          saveJSON(groceryStorageKey, groceryState);
+          if (mealSaveStatusEl) mealSaveStatusEl.textContent = '';
+        } else {
+          lastCoachReplyText = '';
+          if (workoutSaveStatusEl) {
+            workoutSaveStatusEl.className = 'hidden text-[12px]';
+            workoutSaveStatusEl.textContent = '';
+          }
+        }
         if (data.context) renderContext(data.context);
-      } catch (e) {
-        // Ignore clear errors.
-      }
+      } catch (e) {}
     });
 
     if (initialContent) {
-      const rawText = initialContent.getAttribute('data-raw');
-      initialContent.innerHTML = renderMarkdown(rawText);
+      initialContent.innerHTML = renderMarkdown(initialContent.getAttribute('data-raw') || '');
       stackMealTables(initialContent);
+    }
+    if (initialContentMeal) {
+      initialContentMeal.innerHTML = renderMarkdown(initialContentMeal.getAttribute('data-raw') || '');
+      stackMealTables(initialContentMeal);
     }
 
     function scrollToBottom() {
-      messagesBox.scrollTop = messagesBox.scrollHeight;
+      const box = getActiveMessageBox();
+      if (box) box.scrollTop = box.scrollHeight;
     }
 
-    function addMessage(sender, text, trace = []) {
+    const planSaveWorkoutBtn = document.getElementById('plan-save-workout-btn');
+    if (planSaveWorkoutBtn) {
+      planSaveWorkoutBtn.addEventListener('click', function() {
+        if (!lastCoachReplyText) {
+          if (workoutSaveStatusEl) {
+            workoutSaveStatusEl.className = 'text-[12px] text-warn font-medium';
+            workoutSaveStatusEl.textContent = 'Please generate a workout plan with your GymHelper first.';
+          }
+          return;
+        }
+        saveCoachPlan('workout', lastCoachReplyText, planSaveWorkoutBtn);
+        if (workoutSaveStatusEl) {
+          workoutSaveStatusEl.className = 'text-[12px] text-accent font-medium';
+          workoutSaveStatusEl.textContent = 'Saved to Saved tab ✓';
+        }
+      });
+    }
+
+    function addMessage(sender, text, trace = [], targetBox) {
+      const box = targetBox || getActiveMessageBox();
       let node;
       if (sender === 'coach') {
+        if (box === messagesBoxMeal) {
+          lastMealReplyText = text || lastMealReplyText;
+        } else {
+          lastCoachReplyText = text || lastCoachReplyText;
+        }
         node = tplCoach.content.firstElementChild.cloneNode(true);
         const statusEl = node.querySelector('[data-status]');
         const contentEl = node.querySelector('.thread-content');
         contentEl.innerHTML = renderMarkdown(text);
         stackMealTables(contentEl);
-
-        node.querySelectorAll('[data-save-type]').forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            saveCoachPlan(btn.getAttribute('data-save-type'), text, btn);
-          });
-        });
 
         if (Array.isArray(trace) && trace.length > 0 && statusEl) {
           statusEl.textContent = trace.join(' · ');
@@ -890,13 +1176,18 @@
         node.querySelector('.msg-user-body').textContent = text;
       }
 
-      messagesBox.appendChild(node);
-      scrollToBottom();
+      box.appendChild(node);
+      box.scrollTop = box.scrollHeight;
     }
 
     if (Array.isArray(serverInit.recent_messages)) {
       serverInit.recent_messages.forEach(function(msg) {
-        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, []);
+        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBox);
+      });
+    }
+    if (Array.isArray(serverInit.recent_meal_messages)) {
+      serverInit.recent_meal_messages.forEach(function(msg) {
+        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBoxMeal);
       });
     }
 
@@ -923,7 +1214,8 @@
             message: messageText,
             profile: clientProfile,
             records: prRecords,
-            last_meal_items: lastMealItems
+            last_meal_items: lastMealItems,
+            active_tab: activeAsideTab
           })
         });
 
@@ -956,9 +1248,8 @@
         if (result && result.grocery_list) {
           groceryState.list = result.grocery_list;
           groceryState.days = result.grocery_list.days || groceryState.days;
-          groceryDaysSelect.value = String(groceryState.days);
           saveJSON(groceryStorageKey, groceryState);
-          renderGroceryList(result.grocery_list);
+          saveGeneratedMealPlanFromGrocery(result.grocery_list);
         }
 
         if (result && result.response) {
@@ -980,10 +1271,24 @@
       scrollToBottom();
     });
 
+    renderPlan(initialPlan, clientProfile);
     renderSavedPlans(savedPlans);
     renderContext(serverInit.context);
     refreshPRs();
     renderGroceryList(groceryState.list);
+
+    const rawUrlTab = new URLSearchParams(window.location.search).get('tab');
+    const urlTab = rawUrlTab === 'meal' ? 'grocery' : rawUrlTab;
+    if (urlTab && ['plan', 'saved', 'prs', 'grocery'].indexOf(urlTab) !== -1) {
+      const skipModal = urlTab === 'saved'
+        || (urlTab === 'grocery' && configuredMeal)
+        || (urlTab === 'plan' && configuredWorkout);
+      switchAsideTab(urlTab, skipModal);
+      if (urlTab !== 'saved' && logAside && !logAside.classList.contains('lg:flex')) {
+        logAside.classList.remove('hidden');
+        logAside.classList.add('flex');
+      }
+    }
   </script>
 </body>
 </html>

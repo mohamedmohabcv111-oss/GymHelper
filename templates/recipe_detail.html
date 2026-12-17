@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ recipe.title }} — GymHelper Chef</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
+  <main class="mx-auto max-w-[680px] px-4 sm:px-6 py-8 flex flex-col gap-6">
+    <div>
+      <a href="/recipes" class="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-white px-4 py-2 text-[13px] font-semibold text-ink shadow-sm hover:border-accent transition-colors">
+        <span>← Back to Recipes</span>
+      </a>
+    </div>
+
+    <section class="rounded-2xl border border-hairline bg-white overflow-hidden shadow-sm">
+      {% if recipe.image_url %}
+      <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}" class="w-full h-64 sm:h-72 object-cover bg-panel">
+      {% endif %}
+
+      <div class="p-6 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-pill bg-[#e3f2fd] text-[#004965] px-3 py-1 text-[12px] font-semibold">
+            {{ recipe.goal_tag }} Friendly
+          </span>
+          <span class="rounded-pill border border-hairline bg-panel px-3 py-1 text-[12px] font-medium text-ink-soft figure">
+            {{ recipe.prep_time }} prep
+          </span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">{{ recipe.title }}</h1>
+
+        <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="rounded-xl border border-hairline bg-[#f7fbff] p-3.5">
+            <p class="text-[12px] text-ink-soft">Calories</p>
+            <p class="mt-1 figure text-num-lg text-accent">{{ recipe.kcal }}</p>
+          </div>
+          <div class="rounded-xl border border-hairline bg-[#f7fbff] p-3.5">
+            <p class="text-[12px] text-ink-soft">Protein</p>
+            <p class="mt-1 figure text-num-lg text-accent">{{ recipe.protein }}g</p>
+          </div>
+          <div class="rounded-xl border border-hairline bg-[#f7fbff] p-3.5">
+            <p class="text-[12px] text-ink-soft">Carbs</p>
+            <p class="mt-1 figure text-num-lg text-accent">{{ recipe.carbs }}g</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-hairline bg-white p-6 shadow-sm flex flex-col gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-full bg-[#e3f2fd] text-accent flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grocery</span>
+        </span>
+        <h2 class="text-[17px] font-bold text-ink">Ingredients</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {% for item in ingredients %}
+        <label class="flex items-center gap-2.5 rounded-xl border border-hairline bg-[#f7fbff] px-3.5 py-2.5 cursor-pointer hover:border-accent transition-colors">
+          <input type="checkbox" class="rounded-full border-hairline-strong text-accent focus:ring-0">
+          <span class="text-[13px] text-ink">{{ item }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-hairline bg-white p-6 shadow-sm flex flex-col gap-5">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-full bg-[#e3f2fd] text-accent flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+        </span>
+        <h2 class="text-[17px] font-bold text-ink">Full Recipe Steps</h2>
+      </div>
+
+      <ol class="flex flex-col gap-4">
+        {% for step in steps %}
+        <li class="flex items-start gap-3.5">
+          <span class="w-7 h-7 rounded-full bg-accent text-white figure text-[13px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
+            {{ loop.index }}
+          </span>
+          <div class="flex flex-col gap-1">
+            <h3 class="text-[15px] font-semibold text-ink">{{ step.step_title }}</h3>
+            <p class="text-[14px] text-ink-soft leading-relaxed">{{ step.instruction }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

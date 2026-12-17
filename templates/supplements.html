@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymHelper — Supplements Master</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-panel text-ink font-sans min-h-screen antialiased">
+  <nav class="grand-nav-bar" aria-label="Primary tabs">
+    <div class="mx-auto max-w-[1180px] px-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="grand-tabs-wrap">
+        <a href="/" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+          <span>Home</span>
+        </a>
+        <a href="/supplements" aria-current="page" class="grand-tab is-active">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medication</span>
+          <span>Supplements Master</span>
+          <span class="grand-tab-badge">Dr. Supplements</span>
+        </a>
+        <a href="/recipes" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+          <span>Recipes Master</span>
+          <span class="grand-tab-badge">Chef</span>
+        </a>
+      </div>
+      <span class="hidden md:inline text-[12px] text-ink-faint">InBody &amp; Supplement Intelligence</span>
+    </div>
+  </nav>
+
+  <div class="mx-auto max-w-[1180px] px-6 py-10">
+    <div class="progress-rule" aria-hidden="true">
+      <span data-step-fill></span>
+    </div>
+
+    <div class="mt-10 grid gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <form id="supp-form" method="POST" action="/supplements/submit" class="flex flex-col gap-12">
+        <input type="hidden" name="sex" id="input-sex" value="{{ profile.sex }}">
+        <input type="hidden" name="supp_goal" id="input-supp-goal" value="{{ supp_profile.supp_goal }}">
+        <input type="hidden" name="supp_mode" id="input-supp-mode" value="{{ supp_profile.supp_mode }}">
+        <input type="hidden" name="supp_focus" id="input-supp-focus" value="{{ supp_profile.supp_focus }}">
+        <input type="hidden" name="has_condition" id="input-has-condition" value="{{ supp_profile.has_condition }}">
+        <input type="hidden" name="dietary_pref" id="input-dietary-pref" value="{{ supp_profile.dietary_pref }}">
+
+        <header class="flex flex-col gap-2">
+          <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">GymHelper · Supplements Master</p>
+          <h1 class="text-num-xl font-sans text-ink tracking-tight">Supplements Master</h1>
+          <p class="text-[14px] text-ink-soft max-w-xl">Confirm your InBody details, choose your supplement goal, and let Dr. Supplements build safe, evidence-based recommendations.</p>
+        </header>
+
+        <section data-step-group="1" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+          <div>
+            <h2 class="text-num-lg font-sans text-ink">InBody Snapshot</h2>
+            <p class="mt-1 text-[13px] text-ink-soft">Used by Dr. Supplements to calculate safe, body-weight-accurate dosages.</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <label class="flex flex-col gap-2">
+              <span class="text-[13px] font-medium text-ink-soft">Weight (kg)</span>
+              <input id="s-weight" name="weight" type="number" min="35" max="220" value="{{ profile.weight }}" required inputmode="decimal" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            </label>
+
+            <label class="flex flex-col gap-2">
+              <span class="text-[13px] font-medium text-ink-soft">Height (cm)</span>
+              <input id="s-height" name="height" type="number" min="120" max="230" value="{{ profile.height }}" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            </label>
+
+            <label class="flex flex-col gap-2">
+              <span class="text-[13px] font-medium text-ink-soft">Age</span>
+              <input id="s-age" name="age" type="number" min="14" max="90" value="{{ profile.age }}" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            </label>
+
+            <div class="flex flex-col gap-2">
+              <span class="text-[13px] font-medium text-ink-soft">Sex</span>
+              <div role="group" aria-label="Sex" class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-sex="male" aria-pressed="{{ 'true' if profile.sex == 'male' else 'false' }}" class="s-sex-btn rounded-field border {{ 'border-accent bg-accent-soft text-ink' if profile.sex == 'male' else 'border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint' }} py-2.5 text-[14px] font-medium">
+                  <span>Male</span>
+                </button>
+                <button type="button" data-sex="female" aria-pressed="{{ 'true' if profile.sex == 'female' else 'false' }}" class="s-sex-btn rounded-field border {{ 'border-accent bg-accent-soft text-ink' if profile.sex == 'female' else 'border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint' }} py-2.5 text-[14px] font-medium">
+                  <span>Female</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-2">
+            <span class="text-[13px] font-medium text-ink-soft">Activity Level</span>
+            <select id="s-activity" name="activity_level" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+              <option value="sedentary" {{ 'selected' if profile.activity_level == 'sedentary' else '' }}>Sedentary (desk job, little exercise)</option>
+              <option value="light" {{ 'selected' if profile.activity_level == 'light' else '' }}>Light (1–2 workouts/week)</option>
+              <option value="moderate" {{ 'selected' if profile.activity_level == 'moderate' else '' }}>Moderate (3–4 workouts/week)</option>
+              <option value="active" {{ 'selected' if profile.activity_level == 'active' else '' }}>Active (5–6 workouts/week)</option>
+              <option value="very_active" {{ 'selected' if profile.activity_level == 'very_active' else '' }}>Very Active (daily intense training / physical job)</option>
+            </select>
+          </label>
+        </section>
+
+        <section data-step-group="2" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+          <div>
+            <h2 class="text-num-lg font-sans text-ink">What is your main goal?</h2>
+            <p class="mt-1 text-[13px] text-ink-soft">Guides whether Dr. Supplements prioritizes muscle growth, fat loss, energy, or recovery.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button type="button" data-supp-goal="muscle_gain" aria-pressed="true" class="s-supp-goal-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center gap-3 text-[15px] font-semibold">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+              <span>More Muscle &amp; Strength</span>
+            </button>
+            <button type="button" data-supp-goal="fat_loss" aria-pressed="false" class="s-supp-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center gap-3 text-[15px] font-semibold">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_fire_department</span>
+              <span>Fat Loss &amp; Definition</span>
+            </button>
+            <button type="button" data-supp-goal="energy_endurance" aria-pressed="false" class="s-supp-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center gap-3 text-[15px] font-semibold">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bolt</span>
+              <span>Energy &amp; Endurance</span>
+            </button>
+            <button type="button" data-supp-goal="health_recovery" aria-pressed="false" class="s-supp-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center gap-3 text-[15px] font-semibold">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">favorite</span>
+              <span>General Health &amp; Recovery</span>
+            </button>
+          </div>
+        </section>
+
+        <section data-step-group="3" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-num-lg font-sans text-ink">Supplement Focus</h2>
+              <p class="mt-1 text-[13px] text-ink-soft">Switch between performance stacks or daily health micronutrients.</p>
+            </div>
+
+            <div role="tablist" aria-label="Supplement category" class="inline-flex items-center gap-1.5">
+              <button type="button" role="tab" id="supp-tab-perf" aria-selected="true" class="s-supp-mode-tab rounded-field border border-accent bg-accent-soft text-ink px-4 py-2 text-[14px] font-semibold">
+                <span>Performance Stack</span>
+              </button>
+              <button type="button" role="tab" id="supp-tab-health" aria-selected="false" class="s-supp-mode-tab rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint px-4 py-2 text-[14px] font-semibold">
+                <span>Daily Health</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="supp-panel-perf" role="tabpanel" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-supp-focus="protein_recovery" aria-pressed="true" class="s-supp-focus-btn rounded-field border border-accent bg-accent-soft text-ink py-3 px-3 text-[14px] font-semibold">
+              <span>Protein &amp; Recovery</span>
+            </button>
+            <button type="button" data-supp-focus="strength_power" aria-pressed="false" class="s-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold">
+              <span>Strength &amp; Power</span>
+            </button>
+            <button type="button" data-supp-focus="pre_workout" aria-pressed="false" class="s-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold">
+              <span>Pre-Workout &amp; Pump</span>
+            </button>
+          </div>
+
+          <div id="supp-panel-health" role="tabpanel" hidden class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-supp-focus="vitamins_minerals" aria-pressed="false" class="s-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold">
+              <span>Vitamins &amp; Minerals</span>
+            </button>
+            <button type="button" data-supp-focus="joints_sleep" aria-pressed="false" class="s-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold">
+              <span>Joints &amp; Sleep</span>
+            </button>
+            <button type="button" data-supp-focus="hydration_electrolytes" aria-pressed="false" class="s-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold">
+              <span>Hydration &amp; Electrolytes</span>
+            </button>
+          </div>
+        </section>
+
+        <section data-step-group="4" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+          <div>
+            <h2 class="text-num-lg font-sans text-ink">Medical Conditions &amp; Restrictions</h2>
+            <p class="mt-1 text-[13px] text-ink-soft">Are you suffering from any medical condition or disease? Dr. Supplements checks this before recommending anything.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <button type="button" data-condition="no" aria-pressed="true" class="s-cond-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2 text-[14px] font-semibold">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span>No, I'm healthy</span>
+            </button>
+            <button type="button" data-condition="yes" aria-pressed="false" class="s-cond-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2 text-[14px] font-semibold">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">medical_information</span>
+              <span>Yes, I have a condition</span>
+            </button>
+          </div>
+
+          <div id="condition-alert" hidden class="hidden rounded-field border border-warn/40 bg-thread p-4 text-[13px] text-ink-soft">
+            <strong class="text-warn font-semibold">Safety Check Active:</strong> As soon as you open the chat, Dr. Supplements will immediately ask what specific disease or condition you suffer from before suggesting any supplements.
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span class="text-[13px] font-medium text-ink-soft">Dietary Preference or Sensitivity</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" data-pref="none" aria-pressed="true" class="s-pref-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-medium">None</button>
+              <button type="button" data-pref="lactose_free" aria-pressed="false" class="s-pref-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-medium">Lactose-Free</button>
+              <button type="button" data-pref="vegan" aria-pressed="false" class="s-pref-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-medium">Vegan</button>
+              <button type="button" data-pref="caffeine_free" aria-pressed="false" class="s-pref-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-medium">Caffeine-Free</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="pt-2">
+          <button id="supp-submit-btn" type="submit" class="w-full rounded-field bg-accent text-white h-12 text-[15px] font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 transition-opacity">
+            <span>Talk to Supplements Master</span>
+          </button>
+        </div>
+      </form>
+
+      <aside class="hidden lg:block sticky top-10 rounded-card border border-hairline bg-thread p-5">
+        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-3 border-b border-hairline">Dr. Supplements Brief</p>
+
+        <div class="py-4 border-b border-hairline">
+          <p class="text-[13px] text-ink-soft">InBody Stats</p>
+          <p class="mt-1 figure text-num-lg text-ink" data-summary="stats">{{ profile.weight }} kg · {{ profile.height }} cm</p>
+          <p class="mt-1 text-[13px] text-ink-soft" data-summary="bmi">BMI {{ profile.bmi }} · {{ profile.age }} yr</p>
+        </div>
+
+        <div class="py-4 border-b border-hairline">
+          <p class="text-[13px] text-ink-soft">Supplement Goal</p>
+          <p class="mt-1 text-[15px] font-semibold text-ink capitalize" data-summary="goal">More Muscle &amp; Strength</p>
+        </div>
+
+        <div class="py-4 border-b border-hairline">
+          <p class="text-[13px] text-ink-soft">Focus Area</p>
+          <p class="mt-1 text-[15px] font-semibold text-ink capitalize" data-summary="focus">Protein &amp; Recovery</p>
+        </div>
+
+        <div class="pt-4">
+          <p class="text-[13px] text-ink-soft">Medical Safety</p>
+          <p class="mt-1 text-[13px] text-ink-faint" data-summary="condition">No condition reported</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const suppForm = document.getElementById('supp-form');
+    const stepFill = document.querySelector('[data-step-fill]');
+    const touchedSteps = new Set();
+
+    function markStepTouched(el) {
+      const group = el && el.closest ? el.closest('[data-step-group]') : null;
+      if (!group) return;
+      touchedSteps.add(group.getAttribute('data-step-group'));
+      if (stepFill) {
+        stepFill.style.width = ((touchedSteps.size / 4) * 100) + '%';
+      }
+    }
+
+    try {
+      const saved = localStorage.getItem('gymhelper_profile');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.weight) document.getElementById('s-weight').value = parsed.weight;
+          if (parsed.height) document.getElementById('s-height').value = parsed.height;
+          if (parsed.age) document.getElementById('s-age').value = parsed.age;
+          if (parsed.activity_level) document.getElementById('s-activity').value = parsed.activity_level;
+          if (parsed.sex === 'female' || parsed.sex === 'male') {
+            document.getElementById('input-sex').value = parsed.sex;
+            document.querySelectorAll('.s-sex-btn').forEach(function(btn) {
+              const active = btn.getAttribute('data-sex') === parsed.sex;
+              btn.setAttribute('aria-pressed', String(active));
+              btn.className = active
+                ? 's-sex-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 text-[14px] font-medium'
+                : 's-sex-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium';
+            });
+          }
+        }
+      }
+    } catch (e) {}
+
+    function updateSummary() {
+      const w = parseFloat(document.getElementById('s-weight').value) || 75;
+      const h = parseFloat(document.getElementById('s-height').value) || 178;
+      const age = parseInt(document.getElementById('s-age').value, 10) || 25;
+      const hm = h / 100;
+      const bmi = (w / (hm * hm)).toFixed(1);
+
+      document.querySelector('[data-summary="stats"]').textContent = w + ' kg · ' + h + ' cm';
+      document.querySelector('[data-summary="bmi"]').textContent = 'BMI ' + bmi + ' · ' + age + ' yr';
+
+      const goalLabels = {
+        muscle_gain: 'More Muscle & Strength',
+        fat_loss: 'Fat Loss & Definition',
+        energy_endurance: 'Energy & Endurance',
+        health_recovery: 'General Health & Recovery'
+      };
+      const focusLabels = {
+        protein_recovery: 'Protein & Recovery',
+        strength_power: 'Strength & Power',
+        pre_workout: 'Pre-Workout & Pump',
+        vitamins_minerals: 'Vitamins & Minerals',
+        joints_sleep: 'Joints & Sleep',
+        hydration_electrolytes: 'Hydration & Electrolytes'
+      };
+
+      const gVal = document.getElementById('input-supp-goal').value;
+      const fVal = document.getElementById('input-supp-focus').value;
+      const cVal = document.getElementById('input-has-condition').value;
+
+      document.querySelector('[data-summary="goal"]').textContent = goalLabels[gVal] || gVal;
+      document.querySelector('[data-summary="focus"]').textContent = focusLabels[fVal] || fVal;
+
+      const condEl = document.querySelector('[data-summary="condition"]');
+      if (cVal === 'yes') {
+        condEl.textContent = 'Condition reported — Dr. Supplements will ask first';
+        condEl.className = 'mt-1 text-[13px] text-warn font-medium';
+      } else {
+        condEl.textContent = 'No condition reported';
+        condEl.className = 'mt-1 text-[13px] text-ink-faint';
+      }
+    }
+
+    document.querySelectorAll('.s-sex-btn').forEach(function(button) {
+      button.addEventListener('click', function() {
+        const choice = button.getAttribute('data-sex');
+        document.getElementById('input-sex').value = choice;
+        document.querySelectorAll('.s-sex-btn').forEach(function(btn) {
+          const active = btn.getAttribute('data-sex') === choice;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-sex-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 text-[14px] font-medium'
+            : 's-sex-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium';
+        });
+        markStepTouched(button);
+        updateSummary();
+      });
+    });
+
+    document.querySelectorAll('.s-supp-goal-btn').forEach(function(button) {
+      button.addEventListener('click', function() {
+        const val = button.getAttribute('data-supp-goal');
+        document.getElementById('input-supp-goal').value = val;
+        document.querySelectorAll('.s-supp-goal-btn').forEach(function(btn) {
+          const active = btn.getAttribute('data-supp-goal') === val;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-supp-goal-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center gap-3 text-[15px] font-semibold'
+            : 's-supp-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center gap-3 text-[15px] font-semibold';
+        });
+        markStepTouched(button);
+        updateSummary();
+      });
+    });
+
+    const perfTab = document.getElementById('supp-tab-perf');
+    const healthTab = document.getElementById('supp-tab-health');
+    const perfPanel = document.getElementById('supp-panel-perf');
+    const healthPanel = document.getElementById('supp-panel-health');
+
+    function selectFocus(val) {
+      document.getElementById('input-supp-focus').value = val;
+      document.querySelectorAll('.s-supp-focus-btn').forEach(function(btn) {
+        const active = btn.getAttribute('data-supp-focus') === val;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-supp-focus-btn rounded-field border border-accent bg-accent-soft text-ink py-3 px-3 text-[14px] font-semibold'
+          : 's-supp-focus-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold';
+      });
+      updateSummary();
+    }
+
+    function setSuppMode(mode) {
+      const isPerf = mode === 'performance';
+      document.getElementById('input-supp-mode').value = mode;
+      perfTab.setAttribute('aria-selected', String(isPerf));
+      healthTab.setAttribute('aria-selected', String(!isPerf));
+      perfTab.className = isPerf
+        ? 's-supp-mode-tab rounded-field border border-accent bg-accent-soft text-ink px-4 py-2 text-[14px] font-semibold'
+        : 's-supp-mode-tab rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint px-4 py-2 text-[14px] font-semibold';
+      healthTab.className = !isPerf
+        ? 's-supp-mode-tab rounded-field border border-accent bg-accent-soft text-ink px-4 py-2 text-[14px] font-semibold'
+        : 's-supp-mode-tab rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint px-4 py-2 text-[14px] font-semibold';
+      perfPanel.hidden = !isPerf;
+      healthPanel.hidden = isPerf;
+      perfPanel.classList.toggle('hidden', !isPerf);
+      healthPanel.classList.toggle('hidden', isPerf);
+      selectFocus(isPerf ? 'protein_recovery' : 'vitamins_minerals');
+    }
+
+    perfTab.addEventListener('click', function() {
+      setSuppMode('performance');
+      markStepTouched(perfTab);
+    });
+    healthTab.addEventListener('click', function() {
+      setSuppMode('health');
+      markStepTouched(healthTab);
+    });
+
+    document.querySelectorAll('.s-supp-focus-btn').forEach(function(button) {
+      button.addEventListener('click', function() {
+        selectFocus(button.getAttribute('data-supp-focus'));
+        markStepTouched(button);
+      });
+    });
+
+    document.querySelectorAll('.s-cond-btn').forEach(function(button) {
+      button.addEventListener('click', function() {
+        const val = button.getAttribute('data-condition');
+        document.getElementById('input-has-condition').value = val;
+        document.querySelectorAll('.s-cond-btn').forEach(function(btn) {
+          const active = btn.getAttribute('data-condition') === val;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-cond-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2 text-[14px] font-semibold'
+            : 's-cond-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2 text-[14px] font-semibold';
+        });
+        const alertEl = document.getElementById('condition-alert');
+        alertEl.hidden = val !== 'yes';
+        alertEl.classList.toggle('hidden', val !== 'yes');
+        markStepTouched(button);
+        updateSummary();
+      });
+    });
+
+    document.querySelectorAll('.s-pref-btn').forEach(function(button) {
+      button.addEventListener('click', function() {
+        const val = button.getAttribute('data-pref');
+        document.getElementById('input-dietary-pref').value = val;
+        document.querySelectorAll('.s-pref-btn').forEach(function(btn) {
+          const active = btn.getAttribute('data-pref') === val;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 's-pref-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-medium'
+            : 's-pref-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-medium';
+        });
+        markStepTouched(button);
+      });
+    });
+
+    suppForm.querySelectorAll('input, select').forEach(function(field) {
+      field.addEventListener('input', function() {
+        markStepTouched(field);
+        updateSummary();
+      });
+      field.addEventListener('change', function() {
+        markStepTouched(field);
+        updateSummary();
+      });
+    });
+
+    function syncButtonsFromInputs() {
+      const gVal = document.getElementById('input-supp-goal').value || 'muscle_gain';
+      document.querySelectorAll('.s-supp-goal-btn').forEach(function(btn) {
+        const active = btn.getAttribute('data-supp-goal') === gVal;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-supp-goal-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center gap-3 text-[15px] font-semibold'
+          : 's-supp-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center gap-3 text-[15px] font-semibold';
+      });
+
+      const mVal = document.getElementById('input-supp-mode').value || 'performance';
+      const fVal = document.getElementById('input-supp-focus').value || 'protein_recovery';
+      setSuppMode(mVal);
+      selectFocus(fVal);
+
+      const cVal = document.getElementById('input-has-condition').value || 'no';
+      document.querySelectorAll('.s-cond-btn').forEach(function(btn) {
+        const active = btn.getAttribute('data-condition') === cVal;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-cond-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2 text-[14px] font-semibold'
+          : 's-cond-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2 text-[14px] font-semibold';
+      });
+      const alertEl = document.getElementById('condition-alert');
+      alertEl.hidden = cVal !== 'yes';
+      alertEl.classList.toggle('hidden', cVal !== 'yes');
+
+      const pVal = document.getElementById('input-dietary-pref').value || 'none';
+      document.querySelectorAll('.s-pref-btn').forEach(function(btn) {
+        const active = btn.getAttribute('data-pref') === pVal;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-pref-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-medium'
+          : 's-pref-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-medium';
+      });
+    }
+
+    syncButtonsFromInputs();
+    updateSummary();
+  </script>
+</body>
+</html>

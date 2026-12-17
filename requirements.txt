@@ -4,3 +4,4 @@ langchain-core
 langchain-groq
 langchain-openai
 python-dotenv
+requests

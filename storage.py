@@ -366,3 +366,64 @@ def get_recent_messages(user_id, limit=20):
             (user_id, limit),
         ).fetchall()
     return [dict(r) for r in reversed(rows)]
+
+
+def get_plan(user_id, plan_id):
+    """Return a single saved plan belonging to user_id, or None."""
+    if not user_id:
+        return None
+    init_db()
+    with closing(_connect()) as conn:
+        row = conn.execute(
+            "SELECT id, plan_type, title, content, created_at FROM saved_plans WHERE id = ? AND user_id = ?",
+            (int(plan_id), user_id),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def upsert_plan_by_title(user_id, plan_type, title, content):
+    """Update an existing saved plan matching (user_id, plan_type, title), or insert a new one."""
+    init_db()
+    ptype = plan_type if plan_type in VALID_PLAN_TYPES else "other"
+    clean_title = str(title or "Saved Plan").strip()[:80]
+    clean_content = str(content or "").strip()[:3000]
+    now = _now_iso()
+
+    with closing(_connect()) as conn:
+        with conn:
+            existing = conn.execute(
+                "SELECT id FROM saved_plans WHERE user_id = ? AND plan_type = ? AND LOWER(title) = LOWER(?) ORDER BY id DESC LIMIT 1",
+                (user_id, ptype, clean_title),
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    "UPDATE saved_plans SET content = ?, created_at = ? WHERE id = ?",
+                    (clean_content, now, existing["id"]),
+                )
+                return {
+                    "id": existing["id"],
+                    "plan_type": ptype,
+                    "title": clean_title,
+                    "content": clean_content,
+                    "created_at": now,
+                }
+            cur = conn.execute(
+                "INSERT INTO saved_plans (user_id, plan_type, title, content, created_at) VALUES (?, ?, ?, ?, ?)",
+                (user_id, ptype, clean_title, clean_content, now),
+            )
+            conn.execute(
+                """
+                DELETE FROM saved_plans
+                WHERE user_id = ? AND id NOT IN (
+                    SELECT id FROM saved_plans WHERE user_id = ? ORDER BY id DESC LIMIT ?
+                )
+                """,
+                (user_id, user_id, MAX_SAVED_PLANS),
+            )
+            return {
+                "id": cur.lastrowid,
+                "plan_type": ptype,
+                "title": clean_title,
+                "content": clean_content,
+                "created_at": now,
+            }

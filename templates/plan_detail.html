@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ plan_item.title }} — GymHelper</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .detail-markdown h1, .detail-markdown h2, .detail-markdown h3 {
+      color: #0b2538;
+      font-weight: 700;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.01em;
+    }
+    .detail-markdown h1:first-child, .detail-markdown h2:first-child, .detail-markdown h3:first-child {
+      margin-top: 0;
+    }
+    .detail-markdown h2 { font-size: 1.05rem; padding-bottom: 0.35rem; border-bottom: 1px solid #e2ecf4; }
+    .detail-markdown h3 { font-size: 0.95rem; color: #00668c; }
+    .detail-markdown p { font-size: 0.92rem; line-height: 1.65; color: #365063; margin-bottom: 0.65rem; }
+    .detail-markdown ul, .detail-markdown ol {
+      margin: 0.5rem 0 0.9rem 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .detail-markdown li { font-size: 0.91rem; line-height: 1.55; color: #1a3548; }
+    .detail-markdown strong { color: #0b2538; font-weight: 600; }
+    .detail-markdown table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.85rem 0;
+      font-size: 0.86rem;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid #d9e6f2;
+    }
+    .detail-markdown th {
+      background: #eef6fc;
+      color: #004965;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #d9e6f2;
+    }
+    .detail-markdown td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #edf3f8;
+      color: #244054;
+    }
+    .detail-markdown tr:last-child td { border-bottom: none; }
+    .meal-check-row.is-checked {
+      background: #f2f7fb;
+      border-color: #d7e5f0;
+      opacity: 0.72;
+    }
+    .meal-check-row.is-checked .meal-item-name {
+      text-decoration: line-through;
+      color: #6b8496;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#e9f3fc] via-[#f6fafe] to-[#eef5fb]">
+  {% set is_meal = (plan_item.plan_type == 'meal') %}
+  {% set is_cut = ('cutting' in plan_item.title.lower() or 'cut' in plan_item.title.lower()) %}
+  {% set is_bulk = ('bulking' in plan_item.title.lower() or 'bulk' in plan_item.title.lower()) %}
+  {% set structured_sections = sections | selectattr('category') | list %}
+
+  <main class="mx-auto max-w-[920px] px-4 sm:px-6 py-7 sm:py-9 flex flex-col gap-6">
+    <!-- Top Action Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <a href="/chat?tab=saved" class="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-white px-4 py-2 text-[13px] font-semibold text-ink shadow-sm hover:border-accent hover:text-accent transition-colors">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        <span>Go Back</span>
+      </a>
+      <div class="flex items-center gap-2.5">
+        <button id="copy-plan-btn" type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-white px-4 py-2 text-[13px] font-semibold text-ink-soft shadow-sm hover:border-accent hover:text-ink transition-colors">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+          <span id="copy-plan-label">Copy Plan</span>
+        </button>
+        {% if is_meal %}
+        <a href="/recipes" class="inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-4 py-2 text-[13px] font-semibold shadow-sm hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">restaurant</span>
+          <span>Open Recipes Master →</span>
+        </a>
+        {% else %}
+        <a href="/chat?tab=plan" class="inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-4 py-2 text-[13px] font-semibold shadow-sm hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fitness_center</span>
+          <span>Open Workout Coach →</span>
+        </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Hero Summary Card -->
+    <section class="rounded-2xl border border-hairline bg-white overflow-hidden shadow-sm">
+      <div class="h-1.5 w-full bg-gradient-to-r from-[#00668c] via-[#1b8ab3] to-[#5ec2e6]"></div>
+      <div class="p-6 sm:p-7 flex flex-col gap-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-pill bg-[#e3f2fd] text-[#004965] px-3 py-1 text-[11px] font-bold uppercase tracking-wide">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">{{ 'restaurant_menu' if is_meal else 'fitness_center' }}</span>
+              {{ 'Meal Plan Details' if is_meal else 'Workout Plan Details' }}
+            </span>
+            {% if is_cut %}
+            <span class="rounded-pill bg-[#ffe8e8] text-[#93000A] px-3 py-1 text-[11px] font-semibold">Cutting</span>
+            {% elif is_bulk %}
+            <span class="rounded-pill bg-[#e8f5e9] text-[#15803D] px-3 py-1 text-[11px] font-semibold">Bulking</span>
+            {% endif %}
+          </div>
+          <span class="figure text-[12px] text-ink-faint">Saved {{ plan_item.created_at }}</span>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <h1 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">{{ plan_item.title }}</h1>
+          <p class="text-[14px] text-ink-soft leading-relaxed">
+            {% if is_meal %}
+            Structured daily nutrition &amp; ingredient breakdown synced with your Coach and Chef GymHelper.
+            {% else %}
+            Your saved training split, exercise selection, sets, reps, and progression guide from Coach GymHelper.
+            {% endif %}
+          </p>
+        </div>
+
+        <!-- 3-Stat Strip -->
+        <div class="grid grid-cols-3 gap-3 pt-4 border-t border-hairline">
+          {% if is_meal %}
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Categories</div>
+            <div class="figure text-[18px] font-bold text-ink mt-0.5">{{ structured_sections|length if structured_sections else 1 }}</div>
+          </div>
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Ingredients</div>
+            <div id="meal-total-count" class="figure text-[18px] font-bold text-ink mt-0.5">
+              {{ structured_sections | map(attribute='entries') | map('length') | sum if structured_sections else 'Full Plan' }}
+            </div>
+          </div>
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Prep Ready</div>
+            <div id="meal-checked-count" class="figure text-[18px] font-bold text-accent mt-0.5">
+              {{ '0 / ' ~ (structured_sections | map(attribute='entries') | map('length') | sum) if structured_sections else 'Synced' }}
+            </div>
+          </div>
+          {% else %}
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Primary Goal</div>
+            <div class="text-[16px] sm:text-[18px] font-bold text-ink mt-0.5">{{ 'Cutting' if is_cut else ('Bulking' if is_bulk else 'Training') }}</div>
+          </div>
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Plan Type</div>
+            <div class="text-[16px] sm:text-[18px] font-bold text-ink mt-0.5">Workout Split</div>
+          </div>
+          <div class="rounded-xl bg-[#f5faff] border border-[#e2eef8] px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Coach Sync</div>
+            <div class="text-[16px] sm:text-[18px] font-bold text-accent mt-0.5">Active ✓</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if is_meal and structured_sections|length > 0 %}
+    <!-- Meal Prep Progress Bar -->
+    <section class="rounded-2xl border border-hairline bg-white px-5 py-4 shadow-sm flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[13px] font-semibold text-ink">Ingredient Checklist Progress</span>
+        <button id="reset-checks-btn" type="button" class="text-[12px] font-semibold text-accent hover:underline">Reset checks</button>
+      </div>
+      <div class="h-2 w-full rounded-full bg-[#e8f1f8] overflow-hidden">
+        <div id="meal-progress-bar" class="h-full w-0 rounded-full bg-accent transition-all duration-200"></div>
+      </div>
+    </section>
+
+    <!-- Categorized Ingredient Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% for sec in structured_sections %}
+      {% set cat_lower = (sec.category or '')|lower %}
+      {% set cat_icon = 'egg_alt' if 'protein' in cat_lower else ('eco' if 'veg' in cat_lower else ('nutrition' if 'fruit' in cat_lower else ('grain' if 'grain' in cat_lower or 'carb' in cat_lower else ('water_drop' if 'fat' in cat_lower else 'restaurant')))) %}
+      <div class="rounded-2xl border border-hairline bg-white p-5 shadow-sm flex flex-col gap-3.5">
+        <div class="flex items-center justify-between pb-2.5 border-b border-hairline">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-[#e6f3fc] text-accent flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ cat_icon }}</span>
+            </span>
+            <span class="text-[12px] uppercase tracking-wider text-[#004965] font-bold">{{ sec.category }}</span>
+          </div>
+          <span class="figure text-[11px] font-semibold text-ink-faint bg-[#f4f8fc] px-2.5 py-0.5 rounded-pill">{{ sec.entries|length }} items</span>
+        </div>
+        <div class="flex flex-col gap-2">
+          {% for item in sec.entries %}
+          <label class="meal-check-row flex items-center justify-between gap-3 rounded-xl border border-hairline bg-[#f8fbff] px-3.5 py-2.5 cursor-pointer hover:border-accent transition-all">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" data-item-key="{{ sec.category }}::{{ item.name }}" class="meal-item-checkbox rounded-full border-hairline-strong text-accent focus:ring-0 shrink-0">
+              <span class="meal-item-name text-[13px] font-medium text-ink truncate">{{ item.name }}</span>
+            </span>
+            {% if item.qty %}
+            <span class="figure text-[12px] font-semibold text-accent bg-white border border-[#dce8f3] px-2.5 py-0.5 rounded-field shrink-0">{{ item.qty }}</span>
+            {% endif %}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    {% else %}
+    <!-- Rich Markdown Breakdown (Workout Plans & Narrative Meal Plans) -->
+    <section class="rounded-2xl border border-hairline bg-white p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+      <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-hairline">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-[#e3f2fd] text-accent flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ 'restaurant_menu' if is_meal else 'fitness_center' }}</span>
+          </span>
+          <div>
+            <h2 class="text-[17px] font-bold text-ink">{{ 'Meal Plan Breakdown' if is_meal else 'Workout Plan Breakdown' }}</h2>
+            <p class="text-[12px] text-ink-faint">{{ 'Tailored daily meals & macros' if is_meal else 'Exercises, sets, reps & progression' }}</p>
+          </div>
+        </div>
+      </div>
+      <div id="plan-markdown" data-raw="{{ plan_item.content }}" class="detail-markdown"></div>
+    </section>
+    {% endif %}
+  </main>
+
+  <textarea id="raw-plan-copy" class="hidden" aria-hidden="true">{{ plan_item.content }}</textarea>
+
+  <script>
+    (function () {
+      const mdEl = document.getElementById('plan-markdown');
+      if (mdEl && typeof marked !== 'undefined') {
+        const html = marked.parse(mdEl.getAttribute('data-raw') || '');
+        mdEl.innerHTML = typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+      }
+
+      const copyBtn = document.getElementById('copy-plan-btn');
+      const copyLabel = document.getElementById('copy-plan-label');
+      const rawCopyEl = document.getElementById('raw-plan-copy');
+      if (copyBtn && rawCopyEl) {
+        copyBtn.addEventListener('click', async function () {
+          try {
+            await navigator.clipboard.writeText(rawCopyEl.value || '');
+            if (copyLabel) {
+              copyLabel.textContent = 'Copied ✓';
+              setTimeout(function () { copyLabel.textContent = 'Copy Plan'; }, 1600);
+            }
+          } catch (e) {}
+        });
+      }
+
+      const checkboxes = Array.from(document.querySelectorAll('.meal-item-checkbox'));
+      if (checkboxes.length) {
+        const storageKey = 'gymhelper_plan_checks_{{ plan_item.id }}';
+        let savedChecks = {};
+        try {
+          savedChecks = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+        } catch (e) {
+          savedChecks = {};
+        }
+
+        const checkedCountEl = document.getElementById('meal-checked-count');
+        const progressBarEl = document.getElementById('meal-progress-bar');
+
+        function syncProgress() {
+          let checked = 0;
+          checkboxes.forEach(function (cb) {
+            const row = cb.closest('.meal-check-row');
+            if (cb.checked) {
+              checked += 1;
+              if (row) row.classList.add('is-checked');
+            } else if (row) {
+              row.classList.remove('is-checked');
+            }
+          });
+          if (checkedCountEl) checkedCountEl.textContent = checked + ' / ' + checkboxes.length;
+          if (progressBarEl) progressBarEl.style.width = Math.round((checked / checkboxes.length) * 100) + '%';
+        }
+
+        checkboxes.forEach(function (cb) {
+          const key = cb.getAttribute('data-item-key');
+          if (key && savedChecks[key]) cb.checked = true;
+          cb.addEventListener('change', function () {
+            if (key) savedChecks[key] = cb.checked;
+            try { localStorage.setItem(storageKey, JSON.stringify(savedChecks)); } catch (e) {}
+            syncProgress();
+          });
+        });
+
+        const resetBtn = document.getElementById('reset-checks-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            savedChecks = {};
+            checkboxes.forEach(function (cb) { cb.checked = false; });
+            try { localStorage.removeItem(storageKey); } catch (e) {}
+            syncProgress();
+          });
+        }
+
+        syncProgress();
+      }
+    })();
+  </script>
+</body>
+</html>
