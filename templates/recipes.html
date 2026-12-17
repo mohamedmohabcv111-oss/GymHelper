@@ -10,7 +10,7 @@
 </head>
 <body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
   <nav class="grand-nav-bar" aria-label="Primary tabs">
-    <div class="mx-auto max-w-[1180px] px-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="mx-auto max-w-[1180px] px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
       <div class="grand-tabs-wrap">
         <a href="/" class="grand-tab">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
@@ -31,13 +31,13 @@
     </div>
   </nav>
 
-  <main class="mx-auto max-w-[960px] px-5 py-10 flex flex-col gap-8">
+  <main class="mx-auto max-w-[960px] px-4 sm:px-5 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
     <header class="text-center flex flex-col gap-2">
-      <h1 class="text-3xl sm:text-4xl font-bold text-ink tracking-tight">Suggested Recipes</h1>
+      <h1 class="text-2xl sm:text-4xl font-bold text-ink tracking-tight">Suggested Recipes</h1>
       <p class="text-[14px] text-ink-soft">Filter by what you have at home or your active plan, then open any recipe for full step-by-step instructions.</p>
     </header>
 
-    <section class="rounded-2xl border border-hairline bg-white/95 p-6 shadow-sm flex flex-col gap-5">
+    <section class="rounded-2xl border border-hairline bg-white/95 p-4 sm:p-6 shadow-sm flex flex-col gap-5">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <span class="w-9 h-9 rounded-full bg-[#e3f2fd] text-accent flex items-center justify-center">
@@ -46,11 +46,11 @@
           <h2 class="text-[16px] font-semibold text-ink">Find Recipes By</h2>
         </div>
 
-        <div role="tablist" aria-label="Recipe source" class="inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
-          <button type="button" role="tab" id="mode-home-btn" aria-selected="true" class="rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all">
+        <div role="tablist" aria-label="Recipe source" class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
+          <button type="button" role="tab" id="mode-home-btn" aria-selected="true" class="rounded-pill bg-accent text-white px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             What's at Home
           </button>
-          <button type="button" role="tab" id="mode-plan-btn" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all">
+          <button type="button" role="tab" id="mode-plan-btn" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             My Plan
           </button>
         </div>
@@ -59,15 +59,15 @@
       <div id="home-ingredients-box" class="flex flex-col gap-4">
         <div class="flex flex-col gap-1.5 relative">
           <label for="ingredient-input" class="text-[12px] font-medium text-ink-soft">Add an ingredient you have</label>
-          <form id="add-ingredient-form" class="flex items-center gap-3">
+          <form id="add-ingredient-form" class="flex items-center gap-2 sm:gap-3">
             <input
               id="ingredient-input"
               type="text"
               placeholder="Start typing e.g. Eggs, Chicken Breast, Oats..."
               autocomplete="off"
-              class="flex-1 rounded-xl border border-hairline-strong bg-panel px-4 py-2.5 text-[14px] text-ink focus:bg-white focus:border-accent focus:outline-none focus:ring-0"
+              class="min-w-0 flex-1 rounded-xl border border-hairline-strong bg-panel px-3.5 sm:px-4 py-2.5 text-[14px] text-ink focus:bg-white focus:border-accent focus:outline-none focus:ring-0"
             >
-            <button type="submit" class="rounded-pill bg-[#98DEFF] text-[#004965] hover:bg-accent hover:text-white px-6 py-2.5 text-[14px] font-semibold transition-colors shrink-0">
+            <button type="submit" class="rounded-pill bg-[#98DEFF] text-[#004965] hover:bg-accent hover:text-white px-4 sm:px-6 py-2.5 text-[14px] font-semibold transition-colors shrink-0">
               + Add
             </button>
           </form>

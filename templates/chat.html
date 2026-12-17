@@ -218,26 +218,26 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex lg:hidden flex-col items-end gap-1">
           <div class="flex items-baseline gap-2">
-            <span class="figure text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }} kcal</span>
-            <span class="figure text-[11px] text-ink-faint">
+            <span class="figure text-[13px] sm:text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }} kcal</span>
+            <span class="hidden sm:inline figure text-[11px] text-ink-faint">
               <span data-plan="protein-mobile">{{ plan.targets.protein }}</span>P ·
               <span data-plan="carbs-mobile">{{ plan.targets.carbs }}</span>C ·
               <span data-plan="fat-mobile">{{ plan.targets.fat }}</span>F
             </span>
           </div>
-          <div class="flex h-1 w-28 overflow-hidden rounded-none">
+          <div class="hidden sm:flex h-1 w-28 overflow-hidden rounded-none">
             <div class="bg-accent" data-plan-bar="protein"></div>
             <div class="bg-accent/40" data-plan-bar="carbs"></div>
             <div class="bg-accent/15" data-plan-bar="fat"></div>
           </div>
         </div>
-        <button type="button" id="clear-chat-btn" class="rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
+        <button type="button" id="clear-chat-btn" class="shrink-0 rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
           Clear chat
         </button>
-        <button type="button" id="aside-open-btn" class="lg:hidden rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
+        <button type="button" id="aside-open-btn" class="lg:hidden shrink-0 rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
           Log
         </button>
       </div>
@@ -289,11 +289,11 @@
           <h2 class="mt-1 text-num-lg font-sans text-ink">Your Saved Plans</h2>
         </div>
 
-        <div role="tablist" aria-label="Saved plan type" class="inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
-          <button type="button" role="tab" id="saved-subtab-meal" data-saved-subtab="meal" aria-selected="true" class="rounded-pill bg-accent text-white px-4 py-1.5 text-[13px] font-semibold transition-all">
+        <div role="tablist" aria-label="Saved plan type" class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
+          <button type="button" role="tab" id="saved-subtab-meal" data-saved-subtab="meal" aria-selected="true" class="rounded-pill bg-accent text-white px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             Saved Meal Plans
           </button>
-          <button type="button" role="tab" id="saved-subtab-workout" data-saved-subtab="workout" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-4 py-1.5 text-[13px] font-semibold transition-all">
+          <button type="button" role="tab" id="saved-subtab-workout" data-saved-subtab="workout" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             Saved Workout Plans
           </button>
         </div>

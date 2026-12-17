@@ -1,6 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block');
 
+html, body {
+    overflow-x: hidden;
+}
+
 .material-symbols-outlined {
     display: inline-block;
     width: 1em;
@@ -44,15 +48,18 @@
     transition: width 200ms ease-out;
 }
 
-#chat-messages::-webkit-scrollbar {
+#chat-messages::-webkit-scrollbar,
+#chat-messages-meal::-webkit-scrollbar {
     width: 6px;
 }
 
-#chat-messages::-webkit-scrollbar-track {
+#chat-messages::-webkit-scrollbar-track,
+#chat-messages-meal::-webkit-scrollbar-track {
     background: transparent;
 }
 
-#chat-messages::-webkit-scrollbar-thumb {
+#chat-messages::-webkit-scrollbar-thumb,
+#chat-messages-meal::-webkit-scrollbar-thumb {
     background: #CFCBC3;
     border-radius: 9999px;
 }
@@ -165,6 +172,19 @@
 .thread-content table {
     border-collapse: collapse;
     width: 100%;
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+@media (max-width: 640px) {
+    .msg-coach {
+        padding-left: 12px;
+    }
+
+    .msg-user {
+        max-width: 90%;
+    }
 }
 
 .meal-list {
@@ -230,9 +250,22 @@
 
 .grand-tabs-wrap {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 12px 0;
+    gap: 8px 10px;
+    padding: 10px 0;
+}
+
+@media (max-width: 640px) {
+    .grand-tab {
+        padding: 8px 12px;
+        font-size: 13px;
+        gap: 6px;
+    }
+
+    .grand-tab-badge {
+        display: none;
+    }
 }
 
 .grand-tab {

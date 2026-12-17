@@ -10,7 +10,7 @@
 </head>
 <body class="bg-panel text-ink font-sans min-h-screen antialiased">
   <nav class="grand-nav-bar" aria-label="Primary tabs">
-    <div class="mx-auto max-w-[1180px] px-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="mx-auto max-w-[1180px] px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
       <div class="grand-tabs-wrap">
         <a href="/" aria-current="page" class="grand-tab is-active">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
@@ -31,13 +31,13 @@
     </div>
   </nav>
 
-  <div class="mx-auto max-w-[1180px] px-6 py-10">
+  <div class="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 sm:py-10">
     <div class="progress-rule" aria-hidden="true">
       <span data-step-fill></span>
     </div>
 
-    <div class="mt-10 grid gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-      <form id="plan-form" method="POST" action="/submit" class="flex flex-col gap-12">
+    <div class="mt-6 sm:mt-10 grid gap-8 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <form id="plan-form" method="POST" action="/submit" class="flex flex-col gap-6 sm:gap-12">
         <input type="hidden" name="sex" id="input-sex" value="male">
         <input type="hidden" name="goal" id="input-goal" value="bulk">
         <input type="hidden" name="plan_mode" id="input-plan-mode" value="workout">

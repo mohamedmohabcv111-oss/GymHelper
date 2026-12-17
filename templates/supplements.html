@@ -10,7 +10,7 @@
 </head>
 <body class="bg-panel text-ink font-sans min-h-screen antialiased">
   <nav class="grand-nav-bar" aria-label="Primary tabs">
-    <div class="mx-auto max-w-[1180px] px-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="mx-auto max-w-[1180px] px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
       <div class="grand-tabs-wrap">
         <a href="/" class="grand-tab">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
@@ -31,13 +31,13 @@
     </div>
   </nav>
 
-  <div class="mx-auto max-w-[1180px] px-6 py-10">
+  <div class="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 sm:py-10">
     <div class="progress-rule" aria-hidden="true">
       <span data-step-fill></span>
     </div>
 
-    <div class="mt-10 grid gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-      <form id="supp-form" method="POST" action="/supplements/submit" class="flex flex-col gap-12">
+    <div class="mt-6 sm:mt-10 grid gap-8 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <form id="supp-form" method="POST" action="/supplements/submit" class="flex flex-col gap-6 sm:gap-12">
         <input type="hidden" name="sex" id="input-sex" value="{{ profile.sex }}">
         <input type="hidden" name="supp_goal" id="input-supp-goal" value="{{ supp_profile.supp_goal }}">
         <input type="hidden" name="supp_mode" id="input-supp-mode" value="{{ supp_profile.supp_mode }}">
@@ -172,7 +172,7 @@
             <p class="mt-1 text-[13px] text-ink-soft">Are you suffering from any medical condition or disease? Dr. Supplements checks this before recommending anything.</p>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <button type="button" data-condition="no" aria-pressed="true" class="s-cond-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2 text-[14px] font-semibold">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
               <span>No, I'm healthy</span>
