@@ -33,6 +33,17 @@
             <p class="mt-1 text-[13px] text-ink-soft">Used to compute BMI, basal metabolic rate, and activity expenditure.</p>
           </div>
 
+          <div class="flex flex-col gap-2">
+            <span class="text-[13px] font-medium text-ink-soft">Name or Handle (optional — recognizes returning users)</span>
+            <div class="flex gap-2">
+              <input id="s-username" name="username" type="text" maxlength="40" value="{{ current_user.display_name if current_user and current_user.display_name != 'Guest' else '' }}" placeholder="e.g. khaled" class="flex-1 rounded-field border border-hairline-strong bg-thread px-3 py-2.5 text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+              <button type="button" id="load-user-btn" class="rounded-field border border-hairline-strong bg-thread px-3.5 py-2.5 text-[13px] font-medium text-ink-soft hover:border-ink-faint hover:text-ink shrink-0">
+                Load saved
+              </button>
+            </div>
+            <p id="user-lookup-status" class="text-[12px] text-ink-faint"></p>
+          </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <label class="flex flex-col gap-2">
               <span class="text-[13px] font-medium text-ink-soft">Weight (kg)</span>
@@ -202,42 +213,46 @@
       }
     }
 
+    function setSexChoice(choice) {
+      document.getElementById('input-sex').value = choice;
+      sexButtons.forEach(function(btn) {
+        const active = btn.getAttribute('data-sex') === choice;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-sex-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 text-[14px] font-medium'
+          : 's-sex-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium';
+      });
+    }
+
     const sexButtons = document.querySelectorAll('.s-sex-btn');
     sexButtons.forEach(function(button) {
       button.addEventListener('click', function() {
-        const choice = button.getAttribute('data-sex');
-        document.getElementById('input-sex').value = choice;
-
-        sexButtons.forEach(function(btn) {
-          const active = btn.getAttribute('data-sex') === choice;
-          btn.setAttribute('aria-pressed', String(active));
-          btn.className = active
-            ? 's-sex-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 text-[14px] font-medium'
-            : 's-sex-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium';
-        });
+        setSexChoice(button.getAttribute('data-sex'));
         markStepTouched(button);
         schedulePreview();
       });
     });
 
+    function setGoalChoice(goal) {
+      document.getElementById('input-goal').value = goal;
+      const dietLabel = document.getElementById('s-diet-kg-label');
+      dietLabel.textContent = goal === 'bulk'
+        ? 'How much weight to gain (kg)?'
+        : 'How much weight to lose (kg)?';
+
+      goalButtons.forEach(function(btn) {
+        const active = btn.getAttribute('data-goal') === goal;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-goal-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold'
+          : 's-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold';
+      });
+    }
+
     const goalButtons = document.querySelectorAll('.s-goal-btn');
     goalButtons.forEach(function(button) {
       button.addEventListener('click', function() {
-        const goal = button.getAttribute('data-goal');
-        document.getElementById('input-goal').value = goal;
-
-        const dietLabel = document.getElementById('s-diet-kg-label');
-        dietLabel.textContent = goal === 'bulk'
-          ? 'How much weight to gain (kg)?'
-          : 'How much weight to lose (kg)?';
-
-        goalButtons.forEach(function(btn) {
-          const active = btn.getAttribute('data-goal') === goal;
-          btn.setAttribute('aria-pressed', String(active));
-          btn.className = active
-            ? 's-goal-btn rounded-field border border-accent bg-accent-soft text-ink p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold'
-            : 's-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold';
-        });
+        setGoalChoice(button.getAttribute('data-goal'));
         markStepTouched(button);
         schedulePreview();
       });
@@ -276,24 +291,62 @@
       schedulePreview();
     });
 
+    function setSplitChoice(split) {
+      document.getElementById('input-split').value = split;
+      splitButtons.forEach(function(btn) {
+        const active = btn.getAttribute('data-split') === split;
+        const spanClass = btn.getAttribute('data-split') === 'full_body' ? 'col-span-2 sm:col-span-1 ' : '';
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 's-split-btn ' + spanClass + 'rounded-field border border-accent bg-accent-soft text-ink py-3 px-3 text-[14px] font-semibold'
+          : 's-split-btn ' + spanClass + 'rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold';
+      });
+    }
+
     const splitButtons = document.querySelectorAll('.s-split-btn');
     splitButtons.forEach(function(button) {
       button.addEventListener('click', function() {
-        const split = button.getAttribute('data-split');
-        document.getElementById('input-split').value = split;
-
-        splitButtons.forEach(function(btn) {
-          const active = btn.getAttribute('data-split') === split;
-          const spanClass = btn.getAttribute('data-split') === 'full_body' ? 'col-span-2 sm:col-span-1 ' : '';
-          btn.setAttribute('aria-pressed', String(active));
-          btn.className = active
-            ? 's-split-btn ' + spanClass + 'rounded-field border border-accent bg-accent-soft text-ink py-3 px-3 text-[14px] font-semibold'
-            : 's-split-btn ' + spanClass + 'rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-3 px-3 text-[14px] font-semibold';
-        });
+        setSplitChoice(button.getAttribute('data-split'));
         markStepTouched(button);
         schedulePreview();
       });
     });
+
+    const loadUserBtn = document.getElementById('load-user-btn');
+    const lookupStatus = document.getElementById('user-lookup-status');
+    if (loadUserBtn) {
+      loadUserBtn.addEventListener('click', async function() {
+        const name = document.getElementById('s-username').value.trim();
+        if (!name) {
+          lookupStatus.textContent = 'Enter a name or handle first.';
+          return;
+        }
+        try {
+          const res = await fetch('/api/user?username=' + encodeURIComponent(name));
+          const data = await res.json();
+          if (!data.found) {
+            lookupStatus.textContent = 'No saved profile for "' + name + '" yet — submit to create one.';
+            return;
+          }
+          const p = data.profile;
+          document.getElementById('s-username').value = data.display_name;
+          document.getElementById('s-weight').value = p.weight;
+          document.getElementById('s-height').value = p.height;
+          document.getElementById('s-age').value = p.age;
+          document.getElementById('s-activity').value = p.activity_level;
+          setSexChoice(p.sex);
+          setGoalChoice(p.goal);
+          setPlanMode(p.plan_mode);
+          setSplitChoice(p.split || 'full_body');
+          if (p.target_kg) document.getElementById('s-target-kg').value = p.target_kg;
+          if (p.target_days) document.getElementById('s-target-days').value = p.target_days;
+          lookupStatus.textContent = 'Welcome back, ' + data.display_name + ' · ' + data.plan_count + ' saved plans · ' + data.pr_count + ' PRs';
+          schedulePreview();
+        } catch (e) {
+          lookupStatus.textContent = 'Could not look up saved profile right now.';
+        }
+      });
+    }
 
     function bmiReading(bmi) {
       if (bmi < 18.5) return 'Below range';

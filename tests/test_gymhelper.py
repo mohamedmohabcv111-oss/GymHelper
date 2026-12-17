@@ -9,7 +9,13 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import tool
 
 import app as gym_app
+import storage
 from agent import rag
+from agent.compression import (
+    compress_history_for_prompt,
+    compress_user_input,
+    select_tools,
+)
 from agent.loop import run_agent
 from agent.tools import (
     analyze_prs,
@@ -370,8 +376,15 @@ class TestAgentLoopAndRAG(unittest.TestCase):
 
 class TestFlaskApp(unittest.TestCase):
     def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self._orig_db = storage.DB_PATH
+        storage.DB_PATH = Path(self._tmpdir.name) / "test_gymhelper.db"
         gym_app.app.config["TESTING"] = True
         self.client = gym_app.app.test_client()
+
+    def tearDown(self):
+        storage.DB_PATH = self._orig_db
+        self._tmpdir.cleanup()
 
     def test_onboarding_renders_full_body_and_activity_level(self):
         resp = self.client.get("/")
@@ -455,6 +468,169 @@ class TestFlaskApp(unittest.TestCase):
         cookie_val = self.client.get_cookie("session")
         self.assertIsNotNone(cookie_val)
         self.assertLess(len(cookie_val.value), 4096)
+
+    def test_user_identity_recognition_and_isolation(self):
+        # Submit as Khaled
+        r1 = self.client.post(
+            "/submit",
+            data={
+                "username": "Khaled",
+                "weight": "82",
+                "height": "180",
+                "age": "24",
+                "sex": "male",
+                "activity_level": "active",
+                "goal": "cut",
+                "plan_mode": "diet",
+                "target_kg": "4",
+                "target_days": "60",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(r1.status_code, 200)
+        self.assertIn("Hey Khaled!", r1.get_data(as_text=True))
+
+        self.client.post("/api/plans", json={
+            "plan_type": "meal",
+            "title": "Khaled Cut Plan",
+            "content": "- Chicken & rice",
+        })
+
+        # Switch to a different user Sara
+        sara_client = gym_app.app.test_client()
+        r2 = sara_client.post(
+            "/submit",
+            data={
+                "username": "Sara",
+                "weight": "60",
+                "height": "165",
+                "age": "23",
+                "sex": "female",
+                "activity_level": "moderate",
+                "goal": "bulk",
+                "plan_mode": "workout",
+                "split": "full_body",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(r2.status_code, 200)
+        self.assertIn("Hey Sara!", r2.get_data(as_text=True))
+        sara_plans = sara_client.get("/api/plans").get_json()["plans"]
+        self.assertEqual(sara_plans, [])
+
+        # Lookup Khaled from /api/user recognizes his profile and saved plans
+        lookup = sara_client.get("/api/user?username=khaled").get_json()
+        self.assertTrue(lookup["found"])
+        self.assertEqual(lookup["display_name"], "Khaled")
+        self.assertEqual(lookup["profile"]["weight"], 82.0)
+        self.assertEqual(lookup["plan_count"], 1)
+
+    def test_saved_plans_crud_and_ai_tools(self):
+        # Tool-level save_plan & get_saved_plans
+        tools = {t.name: t for t in build_tools(_base_profile())}
+        saved = tools["save_plan"].invoke({
+            "plan_type": "workout",
+            "title": "Full Body A",
+            "content": "- Squat 3x5\n- Bench 3x8",
+        })
+        self.assertTrue(saved["saved"])
+        listed = tools["get_saved_plans"].invoke({"plan_type": "workout"})
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["title"], "Full Body A")
+
+        # HTTP CRUD via /api/plans and /api/plans/<id>
+        self.client.post("/submit", data={"username": "Alex", "weight": "75", "height": "178", "age": "25"})
+        create_res = self.client.post("/api/plans", json={
+            "plan_type": "meal",
+            "title": "Cut Day 1",
+            "content": "- Oats 80g\n- Chicken 200g",
+        })
+        self.assertEqual(create_res.status_code, 200)
+        plan_id = create_res.get_json()["plan"]["id"]
+        self.assertEqual(len(self.client.get("/api/plans").get_json()["plans"]), 1)
+
+        del_res = self.client.delete(f"/api/plans/{plan_id}")
+        self.assertEqual(del_res.status_code, 200)
+        self.assertTrue(del_res.get_json()["deleted"])
+        self.assertEqual(self.client.get("/api/plans").get_json()["plans"], [])
+
+    def test_per_user_context_window_bounds(self):
+        uid = "ctx_tester"
+        storage.upsert_user(uid, "Tester", gym_app.normalize_profile({}))
+
+        # Insert 10 messages of 400 chars each (~100 tokens each = ~1000 tokens total)
+        for i in range(10):
+            role = "user" if i % 2 == 0 else "assistant"
+            storage.append_message(uid, role, f"msg-{i} " + ("a" * 390))
+
+        # Bounded by max_messages=4
+        ctx_msgs = storage.get_context_window(uid, max_messages=4, max_tokens=2000)
+        self.assertEqual(ctx_msgs["message_count"], 4)
+        self.assertTrue(ctx_msgs["messages"][0]["content"].startswith("msg-6"))
+        self.assertTrue(ctx_msgs["messages"][-1]["content"].startswith("msg-9"))
+
+        # Bounded by max_tokens=250 (fits at most 2 messages of ~100 tokens each)
+        ctx_tok = storage.get_context_window(uid, max_messages=12, max_tokens=250)
+        self.assertLessEqual(ctx_tok["used_tokens"], 250)
+        self.assertEqual(ctx_tok["message_count"], 2)
+        self.assertTrue(ctx_tok["messages"][0]["content"].startswith("msg-8"))
+
+        # /api/chat/clear resets chat history without deleting saved plans
+        self.client.post("/submit", data={"username": "ClearUser", "weight": "75", "height": "178", "age": "25"})
+        self.client.post("/api/plans", json={"plan_type": "meal", "title": "Keep Me", "content": "- Eggs 150g"})
+        with patch.object(gym_app, "get_ai_model", return_value=FakeLLM([AIMessage(content="Hello!")])):
+            chat_res = self.client.post("/api/chat", json={"message": "Hi coach"})
+        self.assertGreater(chat_res.get_json()["context"]["message_count"], 0)
+
+        clear_res = self.client.post("/api/chat/clear")
+        self.assertEqual(clear_res.status_code, 200)
+        self.assertEqual(clear_res.get_json()["context"]["message_count"], 0)
+        self.assertEqual(len(self.client.get("/api/plans").get_json()["plans"]), 1)
+
+    def test_token_minimization_compression_and_tool_selection(self):
+        # User input compression removes filler & repeated words while preserving numbers/units
+        verbose = (
+            "Hey coach, could you please honestly help me to basically build a really really "
+            "solid cut meal plan for 82.5 kg over 60 days and bench 100 kg x 5???"
+        )
+        compressed = compress_user_input(verbose)
+        self.assertLess(len(compressed), len(verbose))
+        self.assertIn("82.5 kg", compressed)
+        self.assertIn("60 days", compressed)
+        self.assertIn("100 kg x 5", compressed)
+        self.assertNotIn("???", compressed)
+
+        # History compression strips markdown noise and caps older turns more tightly
+        history = [
+            {"role": "user", "content": "**Please** help me with my **Full Body** workout " + ("x" * 300)},
+            {"role": "assistant", "content": "## Plan\n- Squat 3x5\n- Bench 3x8\n" + ("y" * 300)},
+            {"role": "user", "content": "What about **protein** target?"},
+            {"role": "assistant", "content": "- Aim for **135 g** protein daily."},
+        ]
+        comp_hist = compress_history_for_prompt(history)
+        self.assertEqual(len(comp_hist), 4)
+        self.assertLessEqual(len(comp_hist[0]["content"]), 200)
+        self.assertNotIn("**", comp_hist[0]["content"])
+        self.assertIn("135 g", comp_hist[-1]["content"])
+
+        # Tool pruning binds only relevant subset (< 12 total tools)
+        all_tools = build_tools(_base_profile(plan_mode="workout")) + [rag.search_knowledge]
+        workout_tools = {t.name for t in select_tools(all_tools, {"plan_mode": "workout"}, "Build my pull workout")}
+        self.assertIn("search_exercises", workout_tools)
+        self.assertNotIn("generate_grocery_list", workout_tools)
+        self.assertLess(len(workout_tools), len(all_tools))
+
+        pr_tools = {t.name for t in select_tools(all_tools, {"plan_mode": "workout"}, "Log my bench press 90kg x 5 PR")}
+        self.assertIn("log_personal_record", pr_tools)
+        self.assertIn("review_personal_records", pr_tools)
+
+        # /api/chat reports token_stats with reduced tools and compressed input
+        with patch.object(gym_app, "get_ai_model", return_value=FakeLLM([AIMessage(content="- Pull-ups 3x8")])):
+            res = self.client.post("/api/chat", json={"message": verbose})
+        self.assertEqual(res.status_code, 200)
+        stats = res.get_json()["token_stats"]
+        self.assertLessEqual(stats["input_tokens_compressed"], stats["input_tokens_raw"])
+        self.assertLess(stats["tools_bound"], stats["tools_total"])
 
     def test_api_preview_and_chat_plan_panel(self):
         # Safe preview matches targets() and safety()

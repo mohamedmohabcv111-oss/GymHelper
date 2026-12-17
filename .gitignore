@@ -10,6 +10,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 .vercel/
+data/*.db
+data/*.db-*
 .DS_Store
 Thumbs.db
 PROJECT_CONTEXT.md

@@ -12,13 +12,18 @@
 </head>
 {% set bmi_clamped = [([profile.bmi, 18] | max), 35] | min %}
 {% set bmi_pos = ((bmi_clamped - 18) / 17 * 100) | round(1) %}
+{% set ctx = initial_state.context %}
+{% set ctx_pct = ((ctx.used_tokens / ctx.max_tokens * 100) | round(0)) if ctx.max_tokens else 0 %}
 <body class="bg-panel text-ink font-sans h-[100dvh] flex overflow-hidden">
 
   <aside id="log-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-panel overflow-y-auto px-6 py-5">
     <div class="flex items-center justify-between border-b border-hairline pb-0">
-      <div role="tablist" aria-label="Training log panels" class="flex items-center gap-5">
+      <div role="tablist" aria-label="Training log panels" class="flex items-center gap-4">
         <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true" class="pb-2.5 text-[13px] font-semibold border-b-2 border-accent text-ink">
           Plan
+        </button>
+        <button type="button" role="tab" id="tab-btn-saved" data-aside-tab="saved" aria-selected="false" class="pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink">
+          Saved <span id="saved-count-badge" class="figure text-[11px] text-ink-faint"></span>
         </button>
         <button type="button" role="tab" id="tab-btn-prs" data-aside-tab="prs" aria-selected="false" class="pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink">
           PRs <span id="pr-count-badge" class="figure text-[11px] text-ink-faint"></span>
@@ -120,6 +125,21 @@
         <p class="text-[13px] text-ink-faint" data-plan="safety">On target</p>
         {% endif %}
       </div>
+
+      <div class="mt-5 pt-3 border-t border-hairline">
+        <div class="flex items-baseline justify-between">
+          <span class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Context Window</span>
+          <span id="ctx-readout" class="figure text-[11px] text-ink-faint">{{ ctx.used_tokens }} / {{ ctx.max_tokens }} tok · {{ ctx.message_count }}/{{ ctx.max_messages }}</span>
+        </div>
+        <div class="mt-2 h-0.5 w-full bg-hairline rounded-none overflow-hidden">
+          <div id="ctx-bar" class="h-0.5 bg-accent" style="width: {{ ctx_pct }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-tab-saved" role="tabpanel" hidden class="hidden pt-4 flex-col gap-3">
+      <p class="text-[12px] text-ink-soft pb-2 border-b border-hairline">Important meal &amp; workout plans stay saved here across sessions, even as chat history rotates.</p>
+      <div id="saved-plans-list" class="flex flex-col"></div>
     </div>
 
     <div id="panel-tab-prs" role="tabpanel" hidden class="hidden pt-4 flex-col gap-4">
@@ -196,14 +216,17 @@
         <div class="min-w-0">
           <h1 class="text-num-md text-ink flex items-center gap-1.5 truncate">
             <span>GymHelper</span>
+            {% if user.display_name and user.display_name != 'Guest' %}
+            <span class="text-[13px] font-normal text-ink-soft">· {{ user.display_name }}</span>
+            {% endif %}
             <span class="w-1.5 h-1.5 rounded-pill bg-emerald-600 inline-block flex-shrink-0"></span>
           </h1>
           <p class="hidden lg:block text-[11px] text-ink-faint truncate">Personal AI Coach</p>
         </div>
       </div>
 
-      <div class="flex lg:hidden items-center gap-3">
-        <div class="flex flex-col items-end gap-1">
+      <div class="flex items-center gap-3">
+        <div class="flex lg:hidden flex-col items-end gap-1">
           <div class="flex items-baseline gap-2">
             <span class="figure text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }} kcal</span>
             <span class="figure text-[11px] text-ink-faint">
@@ -218,7 +241,10 @@
             <div class="bg-accent/15" data-plan-bar="fat" style="width: {{ plan.macro_pct.fat }}%"></div>
           </div>
         </div>
-        <button type="button" id="aside-open-btn" class="rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
+        <button type="button" id="clear-chat-btn" class="rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
+          Clear chat
+        </button>
+        <button type="button" id="aside-open-btn" class="lg:hidden rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
           Log
         </button>
       </div>
@@ -226,7 +252,7 @@
 
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
       <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
-        <article class="msg-coach">
+        <article class="msg-coach" id="welcome-article">
           <div id="initial-thread-content" data-raw="{{ initial_message }}" class="thread-content"></div>
         </article>
       </div>
@@ -262,6 +288,10 @@
     <article class="msg-coach">
       <p class="msg-status" data-status hidden></p>
       <div class="thread-content"></div>
+      <div class="mt-2 flex items-center gap-3 text-[11px] text-ink-faint">
+        <button type="button" data-save-type="meal" class="hover:text-ink underline">Save meal plan</button>
+        <button type="button" data-save-type="workout" class="hover:text-ink underline">Save workout plan</button>
+      </div>
     </article>
   </template>
 
@@ -270,6 +300,7 @@
   </template>
 
   <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
+  <script id="initial-state" type="application/json">{{ initial_state|tojson|safe }}</script>
 
   <script>
     const messagesBox = document.getElementById('chat-messages');
@@ -278,20 +309,41 @@
     const sendBtn = document.getElementById('send-btn');
     const typingIndicator = document.getElementById('typing-indicator');
     const initialContent = document.getElementById('initial-thread-content');
+    const welcomeArticle = document.getElementById('welcome-article');
     const tplCoach = document.getElementById('tpl-coach');
     const tplUser = document.getElementById('tpl-user');
     const logAside = document.getElementById('log-aside');
     const asideOpenBtn = document.getElementById('aside-open-btn');
     const asideCloseBtn = document.getElementById('aside-close-btn');
+    const savedPlansListEl = document.getElementById('saved-plans-list');
+    const savedCountBadge = document.getElementById('saved-count-badge');
     const prListEl = document.getElementById('pr-list');
     const prCountBadge = document.getElementById('pr-count-badge');
     const groceryListEl = document.getElementById('grocery-list');
     const groceryDaysSelect = document.getElementById('grocery-days');
     const groceryProgressEl = document.getElementById('grocery-progress');
+    const ctxReadoutEl = document.getElementById('ctx-readout');
+    const ctxBarEl = document.getElementById('ctx-bar');
 
     let clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
-    let prRecords = loadJSON('gymhelper_prs', []);
-    let groceryState = loadJSON('gymhelper_grocery', { days: 7, purchased: {}, list: null, items: [] });
+    const serverInit = JSON.parse(document.getElementById('initial-state').textContent || '{}');
+    const userId = (serverInit.user && serverInit.user.user_id) || 'guest';
+    const prsStorageKey = 'gymhelper_' + userId + '_prs';
+    const groceryStorageKey = 'gymhelper_' + userId + '_grocery';
+
+    let savedPlans = Array.isArray(serverInit.saved_plans) ? serverInit.saved_plans : [];
+    let prRecords = (Array.isArray(serverInit.records) && serverInit.records.length)
+      ? serverInit.records
+      : loadJSON(prsStorageKey, []);
+    let localGrocery = loadJSON(groceryStorageKey, { days: 7, purchased: {}, list: null, items: [] });
+    let groceryState = {
+      days: (serverInit.grocery_list && serverInit.grocery_list.days) || localGrocery.days || 7,
+      purchased: localGrocery.purchased || {},
+      list: serverInit.grocery_list || localGrocery.list || null,
+      items: (Array.isArray(serverInit.last_meal_items) && serverInit.last_meal_items.length)
+        ? serverInit.last_meal_items
+        : (localGrocery.items || [])
+    };
     let lastMealItems = Array.isArray(groceryState.items) ? groceryState.items : [];
 
     function loadJSON(key, fallback) {
@@ -319,7 +371,7 @@
           ? 'pb-2.5 text-[13px] font-semibold border-b-2 border-accent text-ink'
           : 'pb-2.5 text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink';
       });
-      ['plan', 'prs', 'grocery'].forEach(function(name) {
+      ['plan', 'saved', 'prs', 'grocery'].forEach(function(name) {
         const panel = document.getElementById('panel-tab-' + name);
         if (!panel) return;
         const active = name === tabName;
@@ -381,6 +433,13 @@
         });
         table.replaceWith(list);
       });
+    }
+
+    function renderContext(ctx) {
+      if (!ctx || !ctxReadoutEl || !ctxBarEl) return;
+      ctxReadoutEl.textContent = ctx.used_tokens + ' / ' + ctx.max_tokens + ' tok · ' + ctx.message_count + '/' + ctx.max_messages;
+      const pct = ctx.max_tokens ? Math.min(100, Math.round((ctx.used_tokens / ctx.max_tokens) * 100)) : 0;
+      ctxBarEl.style.width = pct + '%';
     }
 
     function setPlanText(key, value) {
@@ -445,6 +504,103 @@
       }
     }
 
+    function renderSavedPlans(plans) {
+      savedPlans = Array.isArray(plans) ? plans : [];
+      savedCountBadge.textContent = savedPlans.length ? '(' + savedPlans.length + ')' : '';
+      savedPlansListEl.textContent = '';
+
+      if (!savedPlans.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-[13px] text-ink-faint py-3';
+        empty.textContent = 'No saved plans yet. Click "Save meal plan" or "Save workout plan" under any coach reply, or ask the coach to save a plan.';
+        savedPlansListEl.appendChild(empty);
+        return;
+      }
+
+      savedPlans.forEach(function(item) {
+        const row = document.createElement('div');
+        row.className = 'py-3 border-b border-hairline flex flex-col gap-1.5';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-baseline justify-between gap-2';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-baseline gap-2 min-w-0';
+
+        const tag = document.createElement('span');
+        tag.className = 'figure text-[11px] uppercase text-ink-faint shrink-0';
+        tag.textContent = item.plan_type || 'plan';
+
+        const title = document.createElement('span');
+        title.className = 'text-[13px] font-semibold text-ink truncate';
+        title.textContent = item.title;
+
+        left.append(tag, title);
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2 shrink-0';
+
+        const stamp = document.createElement('span');
+        stamp.className = 'figure text-[11px] text-ink-faint';
+        stamp.textContent = (item.created_at || '').slice(0, 10);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-[12px] text-ink-faint hover:text-warn';
+        delBtn.textContent = '×';
+        delBtn.title = 'Delete saved plan';
+        delBtn.addEventListener('click', async function() {
+          try {
+            const res = await fetch('/api/plans/' + item.id, { method: 'DELETE' });
+            if (!res.ok) return;
+            const data = await res.json();
+            renderSavedPlans(data.plans || []);
+          } catch (e) {
+            // Keep UI unchanged on failure.
+          }
+        });
+
+        right.append(stamp, delBtn);
+        top.append(left, right);
+
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.className = 'text-[12px] text-ink-soft cursor-pointer select-none';
+        summary.textContent = 'View details';
+
+        const body = document.createElement('div');
+        body.className = 'thread-content mt-2 text-[13px]';
+        body.innerHTML = renderMarkdown(item.content || '');
+        stackMealTables(body);
+
+        details.append(summary, body);
+        row.append(top, details);
+        savedPlansListEl.appendChild(row);
+      });
+    }
+
+    async function saveCoachPlan(planType, rawText, btn) {
+      const firstLine = String(rawText || '').split('\n').find(function(l) { return l.trim(); }) || '';
+      const cleanTitle = firstLine.replace(/[#*`]/g, '').trim().slice(0, 60) || ('Saved ' + planType + ' plan');
+      try {
+        const res = await fetch('/api/plans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            plan_type: planType,
+            title: cleanTitle,
+            content: rawText
+          })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderSavedPlans(data.plans || []);
+        if (btn) btn.textContent = 'Saved';
+      } catch (e) {
+        // Ignore transient save errors.
+      }
+    }
+
     async function refreshPRs() {
       prCountBadge.textContent = prRecords.length ? '(' + prRecords.length + ')' : '';
       try {
@@ -456,7 +612,7 @@
         if (!res.ok) return;
         const data = await res.json();
         prRecords = data.records || [];
-        saveJSON('gymhelper_prs', prRecords);
+        saveJSON(prsStorageKey, prRecords);
         prCountBadge.textContent = prRecords.length ? '(' + prRecords.length + ')' : '';
         renderPRs(data.summary);
       } catch (e) {
@@ -516,7 +672,7 @@
               break;
             }
           }
-          saveJSON('gymhelper_prs', prRecords);
+          saveJSON(prsStorageKey, prRecords);
           refreshPRs();
         });
 
@@ -586,7 +742,7 @@
           box.className = 'rounded-field border-hairline-strong text-accent focus:ring-0';
           box.addEventListener('change', function() {
             groceryState.purchased[item.id] = box.checked;
-            saveJSON('gymhelper_grocery', groceryState);
+            saveJSON(groceryStorageKey, groceryState);
             renderGroceryList(grocery);
           });
 
@@ -622,7 +778,7 @@
         groceryState.days = grocery.days;
         groceryState.list = grocery;
         groceryState.items = lastMealItems;
-        saveJSON('gymhelper_grocery', groceryState);
+        saveJSON(groceryStorageKey, groceryState);
         renderGroceryList(grocery);
       } catch (e) {
         // Keep last grocery list if offline.
@@ -645,7 +801,7 @@
         reps: reps,
         date: new Date().toISOString().slice(0, 10)
       });
-      saveJSON('gymhelper_prs', prRecords);
+      saveJSON(prsStorageKey, prRecords);
       wtInput.value = '';
       refreshPRs();
     });
@@ -659,7 +815,7 @@
     groceryDaysSelect.addEventListener('change', function() {
       const days = parseInt(groceryDaysSelect.value, 10) || 7;
       groceryState.days = days;
-      saveJSON('gymhelper_grocery', groceryState);
+      saveJSON(groceryStorageKey, groceryState);
       if (lastMealItems.length) {
         rebuildGroceryFromMealItems(days);
       }
@@ -667,7 +823,7 @@
 
     document.getElementById('grocery-reset-btn').addEventListener('click', function() {
       groceryState.purchased = {};
-      saveJSON('gymhelper_grocery', groceryState);
+      saveJSON(groceryStorageKey, groceryState);
       renderGroceryList(groceryState.list);
     });
 
@@ -678,6 +834,19 @@
       } else {
         userInput.value = 'Create a validated 1-day meal plan and generate a ' + days + '-day grocery list.';
         chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', async function() {
+      try {
+        const res = await fetch('/api/chat/clear', { method: 'POST' });
+        if (!res.ok) return;
+        const data = await res.json();
+        messagesBox.textContent = '';
+        if (welcomeArticle) messagesBox.appendChild(welcomeArticle);
+        if (data.context) renderContext(data.context);
+      } catch (e) {
+        // Ignore clear errors.
       }
     });
 
@@ -700,6 +869,12 @@
         contentEl.innerHTML = renderMarkdown(text);
         stackMealTables(contentEl);
 
+        node.querySelectorAll('[data-save-type]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            saveCoachPlan(btn.getAttribute('data-save-type'), text, btn);
+          });
+        });
+
         if (Array.isArray(trace) && trace.length > 0 && statusEl) {
           statusEl.textContent = trace.join(' · ');
           statusEl.hidden = false;
@@ -717,6 +892,12 @@
 
       messagesBox.appendChild(node);
       scrollToBottom();
+    }
+
+    if (Array.isArray(serverInit.recent_messages)) {
+      serverInit.recent_messages.forEach(function(msg) {
+        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, []);
+      });
     }
 
     chatForm.addEventListener('submit', async function(e) {
@@ -756,21 +937,27 @@
         if (result && (result.plan || result.profile)) {
           renderPlan(result.plan, result.profile);
         }
+        if (result && Array.isArray(result.saved_plans)) {
+          renderSavedPlans(result.saved_plans);
+        }
+        if (result && result.context) {
+          renderContext(result.context);
+        }
         if (result && Array.isArray(result.records)) {
           prRecords = result.records;
-          saveJSON('gymhelper_prs', prRecords);
+          saveJSON(prsStorageKey, prRecords);
           refreshPRs();
         }
         if (result && Array.isArray(result.last_meal_items)) {
           lastMealItems = result.last_meal_items;
           groceryState.items = lastMealItems;
-          saveJSON('gymhelper_grocery', groceryState);
+          saveJSON(groceryStorageKey, groceryState);
         }
         if (result && result.grocery_list) {
           groceryState.list = result.grocery_list;
           groceryState.days = result.grocery_list.days || groceryState.days;
           groceryDaysSelect.value = String(groceryState.days);
-          saveJSON('gymhelper_grocery', groceryState);
+          saveJSON(groceryStorageKey, groceryState);
           renderGroceryList(result.grocery_list);
         }
 
@@ -793,6 +980,8 @@
       scrollToBottom();
     });
 
+    renderSavedPlans(savedPlans);
+    renderContext(serverInit.context);
     refreshPRs();
     renderGroceryList(groceryState.list);
   </script>

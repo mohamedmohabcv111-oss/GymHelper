@@ -89,13 +89,18 @@ def run_agent(llm, tools, messages, max_steps=10, fallback_llm=None):
                 result = tool_fn.invoke(call)
                 if isinstance(result, ToolMessage):
                     if not isinstance(result.content, str):
-                        result = ToolMessage(
-                            content=json.dumps(result.content),
-                            tool_call_id=call["id"],
-                        )
+                        content = json.dumps(result.content, separators=(",", ":"))
+                    else:
+                        content = result.content
                 else:
-                    content = result if isinstance(result, str) else json.dumps(result)
-                    result = ToolMessage(content=content, tool_call_id=call["id"])
+                    content = (
+                        result
+                        if isinstance(result, str)
+                        else json.dumps(result, separators=(",", ":"))
+                    )
+                if len(content) > 1400:
+                    content = content[:1397] + "..."
+                result = ToolMessage(content=content, tool_call_id=call["id"])
             except Exception as error:  # Let the model see the error and recover.
                 result = ToolMessage(
                     content=f"Tool failed: {error}",
