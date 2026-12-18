@@ -37,7 +37,7 @@
     </div>
 
     <div class="mt-6 sm:mt-10 grid gap-8 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-      <form id="supp-form" method="POST" action="/supplements/submit" class="flex flex-col gap-6 sm:gap-12">
+      <form id="supp-form" method="POST" action="/supplements/submit" class="contents lg:flex lg:flex-col lg:gap-12">
         <input type="hidden" name="sex" id="input-sex" value="{{ profile.sex }}">
         <input type="hidden" name="supp_goal" id="input-supp-goal" value="{{ supp_profile.supp_goal }}">
         <input type="hidden" name="supp_mode" id="input-supp-mode" value="{{ supp_profile.supp_mode }}">
@@ -45,13 +45,13 @@
         <input type="hidden" name="has_condition" id="input-has-condition" value="{{ supp_profile.has_condition }}">
         <input type="hidden" name="dietary_pref" id="input-dietary-pref" value="{{ supp_profile.dietary_pref }}">
 
-        <header class="flex flex-col gap-2">
+        <header class="order-1 lg:order-none flex flex-col gap-2">
           <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">GymHelper · Supplements Master</p>
           <h1 class="page-hero-title font-sans text-ink tracking-tight">Supplements Master</h1>
           <p class="text-[14px] text-ink-soft max-w-xl">Confirm your InBody details, choose your supplement goal, and let Dr. Supplements build safe, evidence-based recommendations.</p>
         </header>
 
-        <section data-step-group="1" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+        <section data-step-group="1" class="order-2 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div>
             <h2 class="text-num-lg font-sans text-ink">InBody Snapshot</h2>
             <p class="mt-1 text-[13px] text-ink-soft">Used by Dr. Supplements to calculate safe, body-weight-accurate dosages.</p>
@@ -98,7 +98,7 @@
           </label>
         </section>
 
-        <section data-step-group="2" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+        <section data-step-group="2" class="order-4 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div>
             <h2 class="text-num-lg font-sans text-ink">What is your main goal?</h2>
             <p class="mt-1 text-[13px] text-ink-soft">Guides whether Dr. Supplements prioritizes muscle growth, fat loss, energy, or recovery.</p>
@@ -124,7 +124,7 @@
           </div>
         </section>
 
-        <section data-step-group="3" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+        <section data-step-group="3" class="order-5 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 class="text-num-lg font-sans text-ink">Supplement Focus</h2>
@@ -166,7 +166,7 @@
           </div>
         </section>
 
-        <section data-step-group="4" class="rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
+        <section data-step-group="4" class="order-6 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div>
             <h2 class="text-num-lg font-sans text-ink">Medical Conditions &amp; Restrictions</h2>
             <p class="mt-1 text-[13px] text-ink-soft">Are you suffering from any medical condition or disease? Dr. Supplements checks this before recommending anything.</p>
@@ -198,14 +198,14 @@
           </div>
         </section>
 
-        <div class="pt-2">
+        <div class="order-7 lg:order-none pt-2">
           <button id="supp-submit-btn" type="submit" class="w-full rounded-field bg-accent text-white h-12 text-[15px] font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 transition-opacity">
             <span>Talk to Supplements Master</span>
           </button>
         </div>
       </form>
 
-      <aside class="block lg:sticky lg:top-10 rounded-card border border-hairline bg-thread p-5 shadow-elevation">
+      <aside class="order-3 lg:order-none block lg:sticky lg:top-10 rounded-card border border-hairline bg-thread p-5 shadow-elevation">
         <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-3 border-b border-hairline">Dr. Supplements Brief</p>
 
         <div class="py-4 border-b border-hairline">
