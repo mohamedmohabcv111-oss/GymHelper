@@ -504,8 +504,12 @@
         }
 
         if (state.mode === 'plan' && data.has_plan === false) {
-          recipesEmptyPlan.classList.remove('hidden');
           countBadge.textContent = '0 recipes';
+          if (data.invalid_plan && data.error) {
+            recipesGrid.innerHTML = '<p class="col-span-2 text-center text-[14px] text-warn">' + data.error + '</p>';
+          } else {
+            recipesEmptyPlan.classList.remove('hidden');
+          }
           return;
         }
         if (data && Array.isArray(data.recipes)) {

@@ -1291,14 +1291,28 @@
       });
     }
 
-    function addMessage(sender, text, trace = [], targetBox, persist = true) {
+    function isErrorText(txt) {
+      const s = String(txt || '').trim().toLowerCase();
+      if (!s) return true;
+      return s.indexOf('ai service is busy') !== -1
+        || s.indexOf('rate limit') !== -1
+        || s.indexOf('connection error') !== -1
+        || s.indexOf('sorry, i could not answer') !== -1
+        || s.indexOf('missing groq_api_key') !== -1
+        || s.indexOf('something went wrong generating') !== -1;
+    }
+
+    function addMessage(sender, text, trace = [], targetBox, persist = true, isError = false) {
       const box = targetBox || getActiveMessageBox();
       let node;
       if (sender === 'coach') {
-        if (box === messagesBoxMeal) {
-          lastMealReplyText = text || lastMealReplyText;
-        } else {
-          lastCoachReplyText = text || lastCoachReplyText;
+        const treatAsError = isError || isErrorText(text);
+        if (!treatAsError) {
+          if (box === messagesBoxMeal) {
+            lastMealReplyText = text || lastMealReplyText;
+          } else {
+            lastCoachReplyText = text || lastCoachReplyText;
+          }
         }
         node = tplCoach.content.firstElementChild.cloneNode(true);
         const statusEl = node.querySelector('[data-status]');
@@ -1414,14 +1428,14 @@
         if (result && result.response) {
           addMessage('coach', result.response, result.trace || []);
         } else if (result && result.error) {
-          addMessage('coach', result.error);
+          addMessage('coach', result.error, [], undefined, true, true);
         } else {
-          addMessage('coach', 'Sorry, I could not answer that. Please try again.');
+          addMessage('coach', 'Sorry, I could not answer that. Please try again.', [], undefined, true, true);
         }
       } catch (err) {
         typingIndicator.classList.add('hidden');
         typingIndicator.classList.remove('flex');
-        addMessage('coach', 'Connection error. Please check your internet and try again.');
+        addMessage('coach', 'Connection error. Please check your internet and try again.', [], undefined, true, true);
       }
 
       userInput.disabled = false;

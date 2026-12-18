@@ -601,6 +601,22 @@ def api_grocery_list():
     return jsonify(grocery)
 
 
+def _is_error_plan_content(text):
+    """Return True if text is empty or an AI error/rate-limit message rather than a real plan."""
+    lower = str(text or '').strip().lower()
+    if not lower:
+        return True
+    error_markers = (
+        'ai service is busy',
+        'rate limit',
+        'connection error',
+        'sorry, i could not answer',
+        'missing groq_api_key',
+        'something went wrong generating',
+    )
+    return any(m in lower for m in error_markers)
+
+
 @app.route('/api/plans', methods=['GET', 'POST'])
 def api_plans():
     user = _resolve_user()
@@ -613,6 +629,8 @@ def api_plans():
     content = str(data.get('content', '')).strip()
     if not content:
         return jsonify({'error': 'Plan content is empty'}), 400
+    if _is_error_plan_content(content):
+        return jsonify({'error': 'Please generate a real plan with your GymHelper first.'}), 400
     if data.get('plan_id'):
         saved = storage.update_plan(user['user_id'], data.get('plan_id'), content, title=title or None)
         if not saved:
@@ -1149,9 +1167,19 @@ def api_recipes_suggest():
                         chosen_plan = sp
                         break
         if chosen_plan:
-            plan_context = f"Saved meal plan ({chosen_plan.get('title', 'Meal Plan')}): {chosen_plan.get('content', '')[:900]}"
+            chosen_title = chosen_plan.get('title', 'Meal Plan')
+            chosen_content = chosen_plan.get('content', '')
         else:
-            plan_context = f"Saved meal plan ({client_plan_title}): {client_plan_content[:900]}"
+            chosen_title = client_plan_title
+            chosen_content = client_plan_content
+        if _is_error_plan_content(chosen_content):
+            return jsonify({
+                'has_plan': False,
+                'invalid_plan': True,
+                'error': 'This saved plan does not contain any foods yet. Please generate a real meal plan with your Coach first.',
+                'recipes': [],
+            })
+        plan_context = f"Saved meal plan ({chosen_title}): {chosen_content[:900]}"
         if selected_plan_id is None and has_grocery:
             grocery_names = []
             for cat in grocery.get('categories', []):
