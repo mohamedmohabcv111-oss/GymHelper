@@ -406,8 +406,35 @@
     let prRecords = (Array.isArray(serverInit.records) && serverInit.records.length)
       ? serverInit.records
       : loadJSON(prsStorageKey, []);
-    const hasMealChatHistory = Array.isArray(serverInit.recent_meal_messages)
-      && serverInit.recent_meal_messages.some(function(m) { return m && m.role !== 'user'; });
+    const sessionThreadsKey = 'gymhelper_' + userId + '_chat_threads';
+    let sessionThreads = { workout: [], meal: [] };
+    try {
+      const rawThreads = JSON.parse(sessionStorage.getItem(sessionThreadsKey) || '{}');
+      if (rawThreads && typeof rawThreads === 'object') {
+        sessionThreads.workout = Array.isArray(rawThreads.workout) ? rawThreads.workout : [];
+        sessionThreads.meal = Array.isArray(rawThreads.meal) ? rawThreads.meal : [];
+      }
+    } catch (e) {
+      sessionThreads = { workout: [], meal: [] };
+    }
+    function saveSessionThreads() {
+      try {
+        sessionStorage.setItem(sessionThreadsKey, JSON.stringify({
+          workout: sessionThreads.workout.slice(-40),
+          meal: sessionThreads.meal.slice(-40)
+        }));
+      } catch (e) {}
+    }
+
+    const effectiveWorkoutHistory = (Array.isArray(serverInit.recent_messages) && serverInit.recent_messages.length)
+      ? serverInit.recent_messages
+      : sessionThreads.workout;
+    const effectiveMealHistory = (Array.isArray(serverInit.recent_meal_messages) && serverInit.recent_meal_messages.length)
+      ? serverInit.recent_meal_messages
+      : sessionThreads.meal;
+
+    const hasMealChatHistory = Array.isArray(effectiveMealHistory)
+      && effectiveMealHistory.some(function(m) { return m && m.role !== 'user'; });
     let localGrocery = loadJSON(groceryStorageKey, { days: 7, purchased: {}, list: null, items: [] });
     let groceryState = {
       days: (serverInit.grocery_list && serverInit.grocery_list.days) || localGrocery.days || 7,
@@ -458,15 +485,34 @@
     let activeSavedSubtab = 'meal';
     let configuredWorkout = clientProfile.plan_mode === 'workout'
       || Boolean(sessionConfigured.workout)
-      || (Array.isArray(serverInit.recent_messages) && serverInit.recent_messages.length > 0);
+      || (Array.isArray(effectiveWorkoutHistory) && effectiveWorkoutHistory.length > 0);
     let configuredMeal = clientProfile.plan_mode === 'diet'
       || Boolean(sessionConfigured.meal)
-      || (Array.isArray(serverInit.recent_meal_messages) && serverInit.recent_meal_messages.length > 0);
+      || (Array.isArray(effectiveMealHistory) && effectiveMealHistory.length > 0);
     saveSessionConfigured();
     let modalMode = 'workout';
     let modalSplitChoice = clientProfile.split || 'full_body';
     let lastCoachReplyText = '';
     let lastMealReplyText = '';
+    let editingWorkoutPlanId = null;
+    let editingMealPlanId = null;
+
+    function syncPlanActionButtons() {
+      const wBtn = document.getElementById('plan-save-workout-btn');
+      const mBtn = document.getElementById('grocery-generate-btn');
+      if (wBtn) {
+        wBtn.textContent = editingWorkoutPlanId ? 'Update workout plan' : 'Save workout plan';
+        wBtn.className = editingWorkoutPlanId
+          ? 'w-full rounded-field bg-[#004965] text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity ring-2 ring-accent/30'
+          : 'w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity';
+      }
+      if (mBtn) {
+        mBtn.textContent = editingMealPlanId ? 'Update meal plan' : 'Save meal plan';
+        mBtn.className = editingMealPlanId
+          ? 'w-full rounded-field bg-[#004965] text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity ring-2 ring-accent/30'
+          : 'w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity';
+      }
+    }
 
     function getActiveMessageBox() {
       return activeAsideTab === 'grocery' ? messagesBoxMeal : messagesBox;
@@ -859,25 +905,32 @@
       const title = planType === 'meal'
         ? 'Meal Plan for ' + purpose
         : 'Workout Plan for ' + purpose + ' (' + String(clientProfile.split || 'full_body').replace(/_/g, ' ') + ')';
+      const editId = planType === 'meal' ? editingMealPlanId : editingWorkoutPlanId;
+      const bodyPayload = {
+        plan_type: planType,
+        title: title,
+        content: rawText
+      };
+      if (editId) bodyPayload.plan_id = editId;
       try {
         const res = await fetch('/api/plans', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            plan_type: planType,
-            title: title,
-            content: rawText,
-            upsert: true
-          })
+          body: JSON.stringify(bodyPayload)
         });
         if (!res.ok) return;
         const data = await res.json();
         renderSavedPlans(data.plans || []);
+        const wasEdit = Boolean(editId);
+        if (wasEdit) {
+          if (planType === 'meal') editingMealPlanId = null;
+          else editingWorkoutPlanId = null;
+          syncPlanActionButtons();
+        }
         if (btn) {
-          const prevText = btn.textContent;
-          btn.textContent = 'Saved ✓';
+          btn.textContent = wasEdit ? 'Updated ✓' : 'Saved ✓';
           setTimeout(function() {
-            btn.textContent = prevText;
+            syncPlanActionButtons();
           }, 1500);
         }
       } catch (e) {
@@ -998,23 +1051,31 @@
         if (names.length) lines.push(cat.name + ': ' + names.join(', '));
       });
       if (!lines.length) return;
+      const bodyPayload = {
+        plan_type: 'meal',
+        title: 'Meal Plan for ' + goalPurposeLabel(),
+        content: lines.join('\n')
+      };
+      const wasEdit = Boolean(editingMealPlanId);
+      if (wasEdit) bodyPayload.plan_id = editingMealPlanId;
       try {
         const res = await fetch('/api/plans', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            plan_type: 'meal',
-            title: 'Meal Plan for ' + goalPurposeLabel(),
-            content: lines.join('\n'),
-            upsert: true
-          })
+          body: JSON.stringify(bodyPayload)
         });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.plans)) renderSavedPlans(data.plans);
+          if (wasEdit) {
+            editingMealPlanId = null;
+            syncPlanActionButtons();
+          }
           if (mealSaveStatusEl) {
             mealSaveStatusEl.className = 'text-[12px] text-accent font-medium';
-            mealSaveStatusEl.textContent = 'Saved to Saved tab & Recipes Master ✓';
+            mealSaveStatusEl.textContent = wasEdit
+              ? 'Updated in Saved tab & Recipes Master ✓'
+              : 'Saved to Saved tab & Recipes Master ✓';
           }
         }
       } catch (e) {}
@@ -1099,12 +1160,20 @@
         if (activeAsideTab === 'grocery') {
           lastMealReplyText = '';
           lastMealItems = [];
+          editingMealPlanId = null;
           groceryState.items = [];
           groceryState.list = null;
+          sessionThreads.meal = [];
+          saveSessionThreads();
           saveJSON(groceryStorageKey, groceryState);
+          syncPlanActionButtons();
           if (mealSaveStatusEl) mealSaveStatusEl.textContent = '';
         } else {
           lastCoachReplyText = '';
+          editingWorkoutPlanId = null;
+          sessionThreads.workout = [];
+          saveSessionThreads();
+          syncPlanActionButtons();
           if (workoutSaveStatusEl) {
             workoutSaveStatusEl.className = 'hidden text-[12px]';
             workoutSaveStatusEl.textContent = '';
@@ -1146,7 +1215,7 @@
       });
     }
 
-    function addMessage(sender, text, trace = [], targetBox) {
+    function addMessage(sender, text, trace = [], targetBox, persist = true) {
       const box = targetBox || getActiveMessageBox();
       let node;
       if (sender === 'coach') {
@@ -1176,20 +1245,33 @@
         node.querySelector('.msg-user-body').textContent = text;
       }
 
+      if (persist && text) {
+        const entry = { role: sender === 'user' ? 'user' : 'assistant', content: text };
+        if (box === messagesBoxMeal) {
+          sessionThreads.meal.push(entry);
+        } else {
+          sessionThreads.workout.push(entry);
+        }
+        saveSessionThreads();
+      }
+
       box.appendChild(node);
       box.scrollTop = box.scrollHeight;
     }
 
-    if (Array.isArray(serverInit.recent_messages)) {
-      serverInit.recent_messages.forEach(function(msg) {
-        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBox);
+    if (Array.isArray(effectiveWorkoutHistory)) {
+      sessionThreads.workout = effectiveWorkoutHistory.slice();
+      effectiveWorkoutHistory.forEach(function(msg) {
+        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBox, false);
       });
     }
-    if (Array.isArray(serverInit.recent_meal_messages)) {
-      serverInit.recent_meal_messages.forEach(function(msg) {
-        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBoxMeal);
+    if (Array.isArray(effectiveMealHistory)) {
+      sessionThreads.meal = effectiveMealHistory.slice();
+      effectiveMealHistory.forEach(function(msg) {
+        addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBoxMeal, false);
       });
     }
+    saveSessionThreads();
 
     chatForm.addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -1215,7 +1297,8 @@
             profile: clientProfile,
             records: prRecords,
             last_meal_items: lastMealItems,
-            active_tab: activeAsideTab
+            active_tab: activeAsideTab,
+            editing_plan_id: activeAsideTab === 'grocery' ? editingMealPlanId : editingWorkoutPlanId
           })
         });
 
@@ -1276,6 +1359,42 @@
     renderContext(serverInit.context);
     refreshPRs();
     renderGroceryList(groceryState.list);
+
+    const editingPlan = serverInit.editing_plan || null;
+    if (editingPlan && editingPlan.id) {
+      if (editingPlan.plan_type === 'meal') {
+        editingMealPlanId = editingPlan.id;
+        configuredMeal = true;
+        saveSessionConfigured();
+        addMessage(
+          'coach',
+          'Loaded your saved meal plan **' + editingPlan.title + '** for updating:\n\n' + editingPlan.content + '\n\nTell me what you want to change, then click **Update meal plan**.',
+          [],
+          messagesBoxMeal,
+          true
+        );
+        if (mealSaveStatusEl) {
+          mealSaveStatusEl.className = 'text-[12px] text-accent font-medium';
+          mealSaveStatusEl.textContent = 'Updating: ' + editingPlan.title;
+        }
+      } else {
+        editingWorkoutPlanId = editingPlan.id;
+        configuredWorkout = true;
+        saveSessionConfigured();
+        addMessage(
+          'coach',
+          'Loaded your saved workout plan **' + editingPlan.title + '** for updating:\n\n' + editingPlan.content + '\n\nTell me what you want to change, then click **Update workout plan**.',
+          [],
+          messagesBox,
+          true
+        );
+        if (workoutSaveStatusEl) {
+          workoutSaveStatusEl.className = 'text-[12px] text-accent font-medium';
+          workoutSaveStatusEl.textContent = 'Updating: ' + editingPlan.title;
+        }
+      }
+    }
+    syncPlanActionButtons();
 
     const rawUrlTab = new URLSearchParams(window.location.search).get('tab');
     const urlTab = rawUrlTab === 'meal' ? 'grocery' : rawUrlTab;

@@ -80,20 +80,19 @@
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
         <span>Go Back</span>
       </a>
-      <div class="flex items-center gap-2.5">
-        <button id="copy-plan-btn" type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-white px-4 py-2 text-[13px] font-semibold text-ink-soft shadow-sm hover:border-accent hover:text-ink transition-colors">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button id="copy-plan-btn" type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-white px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px] font-semibold text-ink-soft shadow-sm hover:border-accent hover:text-ink transition-colors">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
           <span id="copy-plan-label">Copy Plan</span>
         </button>
-        {% if is_meal %}
-        <a href="/recipes" class="inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-4 py-2 text-[13px] font-semibold shadow-sm hover:opacity-95 transition-opacity">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">restaurant</span>
-          <span>Open Recipes Master →</span>
+        <a href="/chat?tab={{ 'grocery' if is_meal else 'plan' }}&amp;edit_plan_id={{ plan_item.id }}" class="inline-flex items-center gap-1.5 rounded-pill border border-accent bg-white text-accent px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px] font-semibold shadow-sm hover:bg-accent hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+          <span>Update Plan →</span>
         </a>
-        {% else %}
-        <a href="/chat?tab=plan" class="inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-4 py-2 text-[13px] font-semibold shadow-sm hover:opacity-95 transition-opacity">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fitness_center</span>
-          <span>Open Workout Coach →</span>
+        {% if is_meal %}
+        <a href="/recipes" class="inline-flex items-center gap-1.5 rounded-pill bg-accent text-white px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px] font-semibold shadow-sm hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">restaurant</span>
+          <span>Recipes Master →</span>
         </a>
         {% endif %}
       </div>

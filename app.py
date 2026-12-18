@@ -613,7 +613,11 @@ def api_plans():
     content = str(data.get('content', '')).strip()
     if not content:
         return jsonify({'error': 'Plan content is empty'}), 400
-    if data.get('upsert'):
+    if data.get('plan_id'):
+        saved = storage.update_plan(user['user_id'], data.get('plan_id'), content, title=title or None)
+        if not saved:
+            return jsonify({'error': 'Saved plan not found'}), 404
+    elif data.get('upsert'):
         saved = storage.upsert_plan_by_title(user['user_id'], plan_type, title, content)
     else:
         saved = storage.save_plan(user['user_id'], plan_type, title, content)
@@ -706,9 +710,12 @@ def chat():
 
     uid = user['user_id']
     meal_uid = f"{uid}::meal"
+    edit_plan_id = request.args.get('edit_plan_id', type=int)
+    editing_plan = storage.get_plan(uid, edit_plan_id) if edit_plan_id else None
     initial_state = {
         'user': {'user_id': uid, 'display_name': user['display_name']},
         'saved_plans': storage.list_plans(uid),
+        'editing_plan': editing_plan,
         'records': storage.get_records(uid),
         'last_meal_items': user['last_meal_items'],
         'grocery_list': user['grocery'],
@@ -779,11 +786,21 @@ def api_chat():
             "Do NOT build meal plans here."
         )
 
+    editing_plan_id = data.get('editing_plan_id')
+    editing_plan = storage.get_plan(uid, editing_plan_id) if editing_plan_id else None
+    editing_note = ''
+    if editing_plan:
+        editing_note = (
+            f"\nUPDATING EXISTING SAVED {editing_plan['plan_type'].upper()} PLAN ({editing_plan['title']}):\n"
+            f"{editing_plan['content']}\n"
+            "Modify this existing plan according to the user's request and output the complete updated plan."
+        )
+
     instructions = create_coach_instructions(
         effective_profile,
         display_name=user['display_name'],
         saved_plans=saved_plans,
-    ) + tab_note
+    ) + tab_note + editing_note
     messages = [SystemMessage(content=instructions)]
 
     for item in compress_history_for_prompt(context['messages']):

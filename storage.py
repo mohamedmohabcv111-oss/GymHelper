@@ -381,6 +381,35 @@ def get_plan(user_id, plan_id):
     return dict(row) if row else None
 
 
+def update_plan(user_id, plan_id, content, title=None):
+    """Update an existing saved plan by id for user_id, returning the updated record or None."""
+    if not user_id or not plan_id:
+        return None
+    init_db()
+    clean_content = str(content or "").strip()[:3000]
+    now = _now_iso()
+    with closing(_connect()) as conn:
+        with conn:
+            row = conn.execute(
+                "SELECT id, plan_type, title FROM saved_plans WHERE id = ? AND user_id = ?",
+                (int(plan_id), user_id),
+            ).fetchone()
+            if not row:
+                return None
+            new_title = str(title).strip()[:80] if title else row["title"]
+            conn.execute(
+                "UPDATE saved_plans SET title = ?, content = ?, created_at = ? WHERE id = ? AND user_id = ?",
+                (new_title, clean_content, now, int(plan_id), user_id),
+            )
+            return {
+                "id": int(plan_id),
+                "plan_type": row["plan_type"],
+                "title": new_title,
+                "content": clean_content,
+                "created_at": now,
+            }
+
+
 def upsert_plan_by_title(user_id, plan_type, title, content):
     """Update an existing saved plan matching (user_id, plan_type, title), or insert a new one."""
     init_db()
