@@ -16,7 +16,7 @@
 {% set ctx_pct = ((ctx.used_tokens / ctx.max_tokens * 100) | round(0)) if ctx.max_tokens else 0 %}
 <body class="text-ink font-sans h-[100dvh] flex overflow-hidden antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
 
-  <aside id="log-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-white/90 overflow-y-auto px-6 py-5">
+  <aside id="log-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-[#f6fafe] overflow-y-auto px-6 py-5">
     <div class="flex items-center justify-between border-b border-hairline pb-0">
       <div role="tablist" aria-label="Training log panels" class="flex items-center gap-3.5 overflow-x-auto">
         <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap">
