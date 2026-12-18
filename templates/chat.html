@@ -314,6 +314,14 @@
       </div>
 
       <form id="modal-setup-form" class="flex flex-col gap-5">
+        <div class="flex flex-col gap-2">
+          <span class="text-[12px] font-medium text-ink-soft">Goal (Bulk or Cut)</span>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-modal-goal="bulk" class="m-goal-btn rounded-field border border-accent bg-accent-soft text-ink py-2 px-3 text-[13px] font-semibold">Bulk</button>
+            <button type="button" data-modal-goal="cut" class="m-goal-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-semibold">Cut</button>
+          </div>
+        </div>
+
         <div id="modal-workout-fields" class="hidden flex-col gap-3">
           <p class="text-[13px] text-ink-soft">Choose your workout split so your Workout Coach focuses strictly on your training:</p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -402,11 +410,16 @@
     const prsStorageKey = 'gymhelper_' + userId + '_prs';
     const groceryStorageKey = 'gymhelper_' + userId + '_grocery';
 
-    let savedPlans = Array.isArray(serverInit.saved_plans) ? serverInit.saved_plans : [];
+    let savedPlans = (Array.isArray(serverInit.saved_plans) && serverInit.saved_plans.length)
+      ? serverInit.saved_plans
+      : loadJSON('gymhelper_saved_plans', []);
+    if (Array.isArray(serverInit.saved_plans) && serverInit.saved_plans.length) {
+      saveJSON('gymhelper_saved_plans', serverInit.saved_plans);
+    }
     let prRecords = (Array.isArray(serverInit.records) && serverInit.records.length)
       ? serverInit.records
       : loadJSON(prsStorageKey, []);
-    const sessionThreadsKey = 'gymhelper_' + userId + '_chat_threads';
+    const sessionThreadsKey = 'gymhelper_chat_threads';
     let sessionThreads = { workout: [], meal: [] };
     try {
       const rawThreads = JSON.parse(sessionStorage.getItem(sessionThreadsKey) || '{}');
@@ -465,7 +478,30 @@
       }
     }
 
-    const sessionConfiguredKey = 'gymhelper_' + userId + '_configured_tabs';
+    const sessionConfiguredKey = 'gymhelper_configured_tabs';
+    const sessionProfilesKey = 'gymhelper_tab_profiles';
+    const inbodyBase = {
+      weight: clientProfile.weight,
+      height: clientProfile.height,
+      age: clientProfile.age,
+      sex: clientProfile.sex,
+      activity_level: clientProfile.activity_level,
+      bmi: clientProfile.bmi
+    };
+    let tabProfiles = { workout: null, meal: null };
+    try {
+      const savedTabProfs = JSON.parse(sessionStorage.getItem(sessionProfilesKey) || '{}') || {};
+      tabProfiles.workout = savedTabProfs.workout ? Object.assign({}, savedTabProfs.workout, inbodyBase, { plan_mode: 'workout' }) : null;
+      tabProfiles.meal = savedTabProfs.meal ? Object.assign({}, savedTabProfs.meal, inbodyBase, { plan_mode: 'diet' }) : null;
+    } catch (e) {}
+    if (!tabProfiles.workout) tabProfiles.workout = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'workout' });
+    if (!tabProfiles.meal) tabProfiles.meal = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'diet' });
+    function saveTabProfiles() {
+      try {
+        sessionStorage.setItem(sessionProfilesKey, JSON.stringify(tabProfiles));
+      } catch (e) {}
+    }
+    saveTabProfiles();
     let sessionConfigured = {};
     try {
       sessionConfigured = JSON.parse(sessionStorage.getItem(sessionConfiguredKey) || '{}') || {};
@@ -491,6 +527,7 @@
       || (Array.isArray(effectiveMealHistory) && effectiveMealHistory.length > 0);
     saveSessionConfigured();
     let modalMode = 'workout';
+    let modalGoalChoice = clientProfile.goal || 'bulk';
     let modalSplitChoice = clientProfile.split || 'full_body';
     let lastCoachReplyText = '';
     let lastMealReplyText = '';
@@ -518,11 +555,27 @@
       return activeAsideTab === 'grocery' ? messagesBoxMeal : messagesBox;
     }
 
+    function syncModalGoalButtons() {
+      document.querySelectorAll('.m-goal-btn').forEach(function(btn) {
+        const active = btn.getAttribute('data-modal-goal') === modalGoalChoice;
+        btn.className = active
+          ? 'm-goal-btn rounded-field border border-accent bg-accent-soft text-ink py-2 px-3 text-[13px] font-semibold'
+          : 'm-goal-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-semibold';
+      });
+      if (modalKgLabel) {
+        modalKgLabel.textContent = modalGoalChoice === 'cut'
+          ? 'How much weight to lose (kg)?'
+          : 'How much weight to gain (kg)?';
+      }
+    }
+
     function openSetupModal(mode) {
       modalMode = mode;
       if (!tabSetupModal) return;
       if (mode === 'workout') {
         modalTitleEl.textContent = 'Workout Plan Setup';
+        modalGoalChoice = (tabProfiles.workout && tabProfiles.workout.goal) || clientProfile.goal || 'bulk';
+        modalSplitChoice = (tabProfiles.workout && tabProfiles.workout.split) || clientProfile.split || 'full_body';
         modalWorkoutFields.classList.remove('hidden');
         modalWorkoutFields.classList.add('flex');
         modalMealFields.classList.add('hidden');
@@ -535,19 +588,25 @@
         });
       } else {
         modalTitleEl.textContent = 'Meal Plan Setup';
+        modalGoalChoice = (tabProfiles.meal && tabProfiles.meal.goal) || clientProfile.goal || 'bulk';
         modalMealFields.classList.remove('hidden');
         modalMealFields.classList.add('flex');
         modalWorkoutFields.classList.add('hidden');
         modalWorkoutFields.classList.remove('flex');
-        modalKgLabel.textContent = clientProfile.goal === 'cut'
-          ? 'How much weight to lose (kg)?'
-          : 'How much weight to gain (kg)?';
-        modalTargetKg.value = clientProfile.target_kg || 4;
-        modalTargetDays.value = clientProfile.target_days || 60;
+        modalTargetKg.value = (tabProfiles.meal && tabProfiles.meal.target_kg) || clientProfile.target_kg || 4;
+        modalTargetDays.value = (tabProfiles.meal && tabProfiles.meal.target_days) || clientProfile.target_days || 60;
       }
+      syncModalGoalButtons();
       tabSetupModal.hidden = false;
       tabSetupModal.classList.remove('hidden');
     }
+
+    document.querySelectorAll('.m-goal-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        modalGoalChoice = btn.getAttribute('data-modal-goal') || 'bulk';
+        syncModalGoalButtons();
+      });
+    });
 
     function closeSetupModal() {
       if (!tabSetupModal) return;
@@ -572,13 +631,17 @@
       e.preventDefault();
       const displayName = (serverInit.user && serverInit.user.display_name) || 'Guest';
       const greeting = displayName !== 'Guest' ? ('Hey ' + displayName + '!') : 'Hey there!';
-      const goalCap = String(clientProfile.goal || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
+      const goalCap = String(modalGoalChoice || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
       const bmiVal = clientProfile.bmi || (clientProfile.height ? (Number(clientProfile.weight) / Math.pow(Number(clientProfile.height) / 100, 2)).toFixed(1) : '');
       const statsLine = '- **Current Stats:** ' + clientProfile.weight + ' kg · ' + clientProfile.height + ' cm · ' + clientProfile.age + ' years old (BMI ' + bmiVal + ')';
 
       if (modalMode === 'workout') {
-        clientProfile.plan_mode = 'workout';
-        clientProfile.split = modalSplitChoice;
+        tabProfiles.workout = Object.assign({}, inbodyBase, {
+          goal: modalGoalChoice,
+          plan_mode: 'workout',
+          split: modalSplitChoice
+        });
+        clientProfile = Object.assign({}, tabProfiles.workout);
         configuredWorkout = true;
         if (initialContent) {
           const splitTitle = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
@@ -591,9 +654,15 @@
           initialContent.innerHTML = renderMarkdown(raw);
         }
       } else {
-        clientProfile.plan_mode = 'diet';
-        clientProfile.target_kg = parseFloat(modalTargetKg.value) || 4;
-        clientProfile.target_days = parseInt(modalTargetDays.value, 10) || 60;
+        const kgVal = parseFloat(modalTargetKg.value) || 4;
+        const daysVal = parseInt(modalTargetDays.value, 10) || 60;
+        tabProfiles.meal = Object.assign({}, inbodyBase, {
+          goal: modalGoalChoice,
+          plan_mode: 'diet',
+          target_kg: kgVal,
+          target_days: daysVal
+        });
+        clientProfile = Object.assign({}, tabProfiles.meal);
         configuredMeal = true;
         if (initialContentMeal) {
           const raw = greeting + ' I am GymHelper, your gourmet nutrition coach. I have your profile loaded and ready:\n\n'
@@ -605,6 +674,7 @@
           initialContentMeal.innerHTML = renderMarkdown(raw);
         }
       }
+      saveTabProfiles();
       saveSessionConfigured();
       try {
         const res = await fetch('/api/preview', {
@@ -642,6 +712,11 @@
 
       const isSaved = tabName === 'saved';
       const isMeal = tabName === 'grocery';
+      if (isMeal && tabProfiles.meal) {
+        clientProfile = Object.assign({}, tabProfiles.meal, inbodyBase, { plan_mode: 'diet' });
+      } else if (!isSaved && tabProfiles.workout) {
+        clientProfile = Object.assign({}, tabProfiles.workout, inbodyBase, { plan_mode: 'workout' });
+      }
       if (chatMainView && savedMainView) {
         chatMainView.hidden = isSaved;
         chatMainView.classList.toggle('hidden', isSaved);
@@ -814,6 +889,7 @@
 
     function renderSavedPlans(plans) {
       savedPlans = Array.isArray(plans) ? plans : [];
+      saveJSON('gymhelper_saved_plans', savedPlans);
       savedCountBadge.textContent = savedPlans.length ? '(' + savedPlans.length + ')' : '';
       if (!savedMainListEl) return;
       savedMainListEl.textContent = '';

@@ -92,34 +92,35 @@
       </div>
 
       <div id="plan-status-box" hidden class="hidden rounded-xl border border-hairline bg-panel p-4 flex flex-col gap-4">
-        {% if has_meal_plan and saved_meal_plans %}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">shopping_basket</span>
-            <span class="text-[13px] font-semibold text-ink">Select Saved Meal Plan</span>
+        <div id="plan-has-data" class="hidden flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">shopping_basket</span>
+              <span class="text-[13px] font-semibold text-ink">Select Saved Meal Plan</span>
+            </div>
+            <a href="/chat?tab=grocery" class="rounded-pill border border-accent bg-white text-accent hover:bg-accent hover:text-white px-4 py-1.5 text-[12px] font-semibold transition-colors">
+              Update in Meal Plan →
+            </a>
           </div>
-          <a href="/chat?tab=grocery" class="rounded-pill border border-accent bg-white text-accent hover:bg-accent hover:text-white px-4 py-1.5 text-[12px] font-semibold transition-colors">
-            Update in Meal Plan →
-          </a>
+
+          <div id="saved-plan-selector" class="flex flex-wrap gap-2"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-4 items-start pt-1">
+            <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-1.5">
+              <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Selected Plan</p>
+              <p id="selected-plan-title" class="text-[14px] font-bold text-ink"></p>
+              <p id="selected-plan-date" class="figure text-[11px] text-ink-faint"></p>
+              <p class="text-[12px] text-ink-soft mt-1">Chef GymHelper generates recipes using the foods shown on the right.</p>
+            </div>
+
+            <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-2">
+              <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Foods in This Plan</p>
+              <div id="selected-plan-preview" class="flex flex-col gap-1.5 text-[12px] text-ink-soft max-h-40 overflow-y-auto"></div>
+            </div>
+          </div>
         </div>
 
-        <div id="saved-plan-selector" class="flex flex-wrap gap-2"></div>
-
-        <div class="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-4 items-start pt-1">
-          <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-1.5">
-            <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Selected Plan</p>
-            <p id="selected-plan-title" class="text-[14px] font-bold text-ink"></p>
-            <p id="selected-plan-date" class="figure text-[11px] text-ink-faint"></p>
-            <p class="text-[12px] text-ink-soft mt-1">Chef GymHelper generates recipes using the foods shown on the right.</p>
-          </div>
-
-          <div class="rounded-xl border border-hairline bg-white p-3.5 flex flex-col gap-2">
-            <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Foods in This Plan</p>
-            <div id="selected-plan-preview" class="flex flex-col gap-1.5 text-[12px] text-ink-soft max-h-40 overflow-y-auto"></div>
-          </div>
-        </div>
-        {% else %}
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div id="plan-no-data" class="hidden flex-wrap items-center justify-between gap-4">
           <div class="flex flex-col gap-1">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-[18px] text-ink-faint" aria-hidden="true">shopping_basket</span>
@@ -131,7 +132,6 @@
             Generate Your Plan →
           </a>
         </div>
-        {% endif %}
       </div>
     </section>
 
@@ -184,13 +184,41 @@
       'Blueberries', 'Strawberries', 'Edamame', 'Peanut Butter', 'Garlic'
     ];
 
-    const savedMealPlans = JSON.parse(document.getElementById('saved-plans-json').textContent || '[]');
+    let savedMealPlans = JSON.parse(document.getElementById('saved-plans-json').textContent || '[]');
+    if (!Array.isArray(savedMealPlans) || !savedMealPlans.length) {
+      try {
+        const localSaved = JSON.parse(localStorage.getItem('gymhelper_saved_plans') || '[]');
+        if (Array.isArray(localSaved)) {
+          savedMealPlans = localSaved.filter(function(p) { return p && p.plan_type === 'meal'; });
+        }
+      } catch (e) {}
+    } else {
+      try {
+        const existingLocal = JSON.parse(localStorage.getItem('gymhelper_saved_plans') || '[]');
+        const nonMeal = Array.isArray(existingLocal) ? existingLocal.filter(function(p) { return p && p.plan_type !== 'meal'; }) : [];
+        localStorage.setItem('gymhelper_saved_plans', JSON.stringify(savedMealPlans.concat(nonMeal)));
+      } catch (e) {}
+    }
     const state = {
       mode: 'home',
-      hasPlan: {{ 'true' if has_meal_plan else 'false' }},
+      hasPlan: savedMealPlans.length > 0,
       selectedPlanId: savedMealPlans.length ? savedMealPlans[0].id : null,
       basket: []
     };
+
+    const planHasDataEl = document.getElementById('plan-has-data');
+    const planNoDataEl = document.getElementById('plan-no-data');
+    if (planHasDataEl && planNoDataEl) {
+      if (savedMealPlans.length) {
+        planHasDataEl.classList.remove('hidden');
+        planHasDataEl.classList.add('flex');
+        planNoDataEl.classList.add('hidden');
+      } else {
+        planNoDataEl.classList.remove('hidden');
+        planNoDataEl.classList.add('flex');
+        planHasDataEl.classList.add('hidden');
+      }
+    }
 
     const planSelectorEl = document.getElementById('saved-plan-selector');
     const selectedPlanTitleEl = document.getElementById('selected-plan-title');
@@ -451,6 +479,7 @@
       activeAbort = new AbortController();
 
       try {
+        const activePlan = savedMealPlans.find(function(p) { return String(p.id) === String(state.selectedPlanId); }) || savedMealPlans[0] || null;
         const res = await fetch('/api/recipes/suggest', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -458,7 +487,9 @@
           body: JSON.stringify({
             mode: state.mode,
             ingredients: state.basket,
-            plan_id: state.selectedPlanId
+            plan_id: state.selectedPlanId,
+            plan_title: activePlan ? activePlan.title : '',
+            plan_content: activePlan ? activePlan.content : ''
           })
         });
         const data = await res.json();

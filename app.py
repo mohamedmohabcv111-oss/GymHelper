@@ -1135,15 +1135,23 @@ def api_recipes_suggest():
     has_meal_plan = bool(saved_meal_plans)
 
     if mode == 'plan':
+        client_plan_content = str(data.get('plan_content') or '').strip()
+        client_plan_title = str(data.get('plan_title') or 'Meal Plan').strip()
+        has_meal_plan = bool(saved_meal_plans or client_plan_content)
         if not has_meal_plan:
             return jsonify({'has_plan': False, 'recipes': []})
-        chosen_plan = saved_meal_plans[0]
-        if selected_plan_id is not None:
-            for sp in saved_meal_plans:
-                if str(sp.get('id')) == str(selected_plan_id):
-                    chosen_plan = sp
-                    break
-        plan_context = f"Saved meal plan ({chosen_plan.get('title', 'Meal Plan')}): {chosen_plan.get('content', '')[:900]}"
+        chosen_plan = None
+        if saved_meal_plans:
+            chosen_plan = saved_meal_plans[0]
+            if selected_plan_id is not None:
+                for sp in saved_meal_plans:
+                    if str(sp.get('id')) == str(selected_plan_id):
+                        chosen_plan = sp
+                        break
+        if chosen_plan:
+            plan_context = f"Saved meal plan ({chosen_plan.get('title', 'Meal Plan')}): {chosen_plan.get('content', '')[:900]}"
+        else:
+            plan_context = f"Saved meal plan ({client_plan_title}): {client_plan_content[:900]}"
         if selected_plan_id is None and has_grocery:
             grocery_names = []
             for cat in grocery.get('categories', []):
