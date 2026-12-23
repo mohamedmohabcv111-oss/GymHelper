@@ -6,6 +6,7 @@
   <title>GymHelper — Training Log</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/session-guard.js') }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -62,7 +63,10 @@
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Goal</span>
-        <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
+        <span class="inline-flex items-center gap-2">
+          <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
+          <button type="button" id="change-workout-setup-btn" class="rounded-field border border-hairline-strong bg-white px-2 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
+        </span>
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">{% if profile.plan_mode == 'workout' %}Split{% else %}Target{% endif %}</span>
@@ -188,8 +192,14 @@
 
     <div id="panel-tab-grocery" role="tabpanel" hidden class="hidden pt-4 flex-col gap-4">
       <div class="pb-2 border-b border-hairline">
-        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Meal Plan</p>
-        <p class="mt-1.5 text-[12px] text-ink-soft">Agree on your daily meal plan with the Coach in chat, then click below to format and save it to your Saved tab &amp; Recipes Master.</p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Meal Plan</p>
+          <button type="button" id="change-meal-setup-btn" class="rounded-field border border-hairline-strong bg-white px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
+        </div>
+        <p id="meal-tab-summary" class="mt-1.5 text-[12px] font-medium text-ink figure">
+          {{ profile.goal|capitalize }} · {{ profile.target_kg or 4 }} kg / {{ profile.target_days or 60 }} d
+        </p>
+        <p class="mt-1 text-[12px] text-ink-soft">Agree on your daily meal plan with the Coach in chat, then click below to format and save it to your Saved tab &amp; Recipes Master.</p>
       </div>
 
       <button type="button" id="grocery-generate-btn" class="w-full rounded-field bg-accent text-white py-2.5 px-3 text-[13px] font-semibold hover:opacity-95">
@@ -463,7 +473,7 @@
 
     function loadJSON(key, fallback) {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = sessionStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
       } catch (e) {
         return fallback;
@@ -472,7 +482,7 @@
 
     function saveJSON(key, value) {
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        sessionStorage.setItem(key, JSON.stringify(value));
       } catch (e) {
         // Ignore storage quota errors in private mode.
       }
@@ -494,6 +504,11 @@
       tabProfiles.workout = savedTabProfs.workout ? Object.assign({}, savedTabProfs.workout, inbodyBase, { plan_mode: 'workout' }) : null;
       tabProfiles.meal = savedTabProfs.meal ? Object.assign({}, savedTabProfs.meal, inbodyBase, { plan_mode: 'diet' }) : null;
     } catch (e) {}
+    if (clientProfile.plan_mode === 'workout') {
+      tabProfiles.workout = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'workout' });
+    } else if (clientProfile.plan_mode === 'diet') {
+      tabProfiles.meal = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'diet' });
+    }
     if (!tabProfiles.workout) tabProfiles.workout = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'workout' });
     if (!tabProfiles.meal) tabProfiles.meal = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'diet' });
     function saveTabProfiles() {
@@ -533,6 +548,7 @@
     let lastMealReplyText = '';
     let editingWorkoutPlanId = null;
     let editingMealPlanId = null;
+    let editingPlanMeta = null;
 
     function syncPlanActionButtons() {
       const wBtn = document.getElementById('plan-save-workout-btn');
@@ -626,6 +642,30 @@
       });
     });
 
+    const changeWorkoutSetupBtn = document.getElementById('change-workout-setup-btn');
+    const changeMealSetupBtn = document.getElementById('change-meal-setup-btn');
+    const mealTabSummaryEl = document.getElementById('meal-tab-summary');
+
+    function syncMealTabSummary() {
+      if (!mealTabSummaryEl || !tabProfiles.meal) return;
+      const g = String(tabProfiles.meal.goal || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
+      const kg = tabProfiles.meal.target_kg || 4;
+      const days = tabProfiles.meal.target_days || 60;
+      mealTabSummaryEl.textContent = g + ' · ' + kg + ' kg / ' + days + ' d';
+    }
+    syncMealTabSummary();
+
+    if (changeWorkoutSetupBtn) {
+      changeWorkoutSetupBtn.addEventListener('click', function() {
+        openSetupModal('workout');
+      });
+    }
+    if (changeMealSetupBtn) {
+      changeMealSetupBtn.addEventListener('click', function() {
+        openSetupModal('meal');
+      });
+    }
+
     document.getElementById('modal-close-btn').addEventListener('click', closeSetupModal);
     document.getElementById('modal-setup-form').addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -676,6 +716,13 @@
       }
       saveTabProfiles();
       saveSessionConfigured();
+      syncMealTabSummary();
+      if (modalMode === 'workout' && sessionThreads.workout.length > 0) {
+        const splitNice = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        addMessage('coach', 'Updated your workout setup to **' + goalCap + '** · **' + splitNice + ' Split**. What would you like to adjust next?', [], messagesBox, true);
+      } else if (modalMode !== 'workout' && sessionThreads.meal.length > 0) {
+        addMessage('coach', 'Updated your meal setup to **' + goalCap + '** · **' + clientProfile.target_kg + ' kg in ' + clientProfile.target_days + ' days**. Tell me what meal plan you want!', [], messagesBoxMeal, true);
+      }
       try {
         const res = await fetch('/api/preview', {
           method: 'POST',
@@ -716,6 +763,15 @@
         clientProfile = Object.assign({}, tabProfiles.meal, inbodyBase, { plan_mode: 'diet' });
       } else if (!isSaved && tabProfiles.workout) {
         clientProfile = Object.assign({}, tabProfiles.workout, inbodyBase, { plan_mode: 'workout' });
+      }
+      if (!isSaved) {
+        fetch('/api/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(clientProfile)
+        }).then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(p) { if (p) renderPlan(p, clientProfile); })
+          .catch(function() {});
       }
       if (chatMainView && savedMainView) {
         chatMainView.hidden = isSaved;
@@ -1237,25 +1293,34 @@
           lastMealReplyText = '';
           lastMealItems = [];
           editingMealPlanId = null;
+          editingPlanMeta = null;
+          configuredMeal = false;
           groceryState.items = [];
           groceryState.list = null;
           sessionThreads.meal = [];
           saveSessionThreads();
+          saveSessionConfigured();
           saveJSON(groceryStorageKey, groceryState);
           syncPlanActionButtons();
           if (mealSaveStatusEl) mealSaveStatusEl.textContent = '';
+          if (data.context) renderContext(data.context);
+          openSetupModal('meal');
         } else {
           lastCoachReplyText = '';
           editingWorkoutPlanId = null;
+          editingPlanMeta = null;
+          configuredWorkout = false;
           sessionThreads.workout = [];
           saveSessionThreads();
+          saveSessionConfigured();
           syncPlanActionButtons();
           if (workoutSaveStatusEl) {
             workoutSaveStatusEl.className = 'hidden text-[12px]';
             workoutSaveStatusEl.textContent = '';
           }
+          if (data.context) renderContext(data.context);
+          openSetupModal('workout');
         }
-        if (data.context) renderContext(data.context);
       } catch (e) {}
     });
 
@@ -1388,7 +1453,9 @@
             records: prRecords,
             last_meal_items: lastMealItems,
             active_tab: activeAsideTab,
-            editing_plan_id: activeAsideTab === 'grocery' ? editingMealPlanId : editingWorkoutPlanId
+            editing_plan_id: activeAsideTab === 'grocery' ? editingMealPlanId : editingWorkoutPlanId,
+            editing_plan_title: (editingPlanMeta && ((activeAsideTab === 'grocery' && editingMealPlanId) || (activeAsideTab !== 'grocery' && editingWorkoutPlanId))) ? editingPlanMeta.title : '',
+            editing_plan_content: (editingPlanMeta && ((activeAsideTab === 'grocery' && editingMealPlanId) || (activeAsideTab !== 'grocery' && editingWorkoutPlanId))) ? editingPlanMeta.content : ''
           })
         });
 
@@ -1450,8 +1517,18 @@
     refreshPRs();
     renderGroceryList(groceryState.list);
 
-    const editingPlan = serverInit.editing_plan || null;
+    const urlParamsObj = new URLSearchParams(window.location.search);
+    const requestedEditId = urlParamsObj.get('edit_plan_id');
+    let editingPlan = serverInit.editing_plan || null;
+    if (!editingPlan && requestedEditId) {
+      editingPlan = savedPlans.find(function(p) { return String(p.id) === String(requestedEditId); }) || null;
+      if (!editingPlan) {
+        const fb = loadJSON('gymhelper_editing_plan_fallback', null);
+        if (fb && String(fb.id) === String(requestedEditId)) editingPlan = fb;
+      }
+    }
     if (editingPlan && editingPlan.id) {
+      editingPlanMeta = editingPlan;
       if (editingPlan.plan_type === 'meal') {
         editingMealPlanId = editingPlan.id;
         configuredMeal = true;
@@ -1486,7 +1563,7 @@
     }
     syncPlanActionButtons();
 
-    const rawUrlTab = new URLSearchParams(window.location.search).get('tab');
+    const rawUrlTab = urlParamsObj.get('tab');
     const urlTab = rawUrlTab === 'meal' ? 'grocery' : rawUrlTab;
     if (urlTab && ['plan', 'saved', 'prs', 'grocery'].indexOf(urlTab) !== -1) {
       const skipModal = urlTab === 'saved'

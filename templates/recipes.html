@@ -6,6 +6,7 @@
   <title>GymHelper — Recipes Master</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/session-guard.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
@@ -98,7 +99,7 @@
               <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">shopping_basket</span>
               <span class="text-[13px] font-semibold text-ink">Select Saved Meal Plan</span>
             </div>
-            <a href="/chat?tab=grocery" class="rounded-pill border border-accent bg-white text-accent hover:bg-accent hover:text-white px-4 py-1.5 text-[12px] font-semibold transition-colors">
+            <a id="update-in-meal-plan-link" href="/chat?tab=grocery" class="rounded-pill border border-accent bg-white text-accent hover:bg-accent hover:text-white px-4 py-1.5 text-[12px] font-semibold transition-colors">
               Update in Meal Plan →
             </a>
           </div>
@@ -185,20 +186,21 @@
     ];
 
     let savedMealPlans = JSON.parse(document.getElementById('saved-plans-json').textContent || '[]');
-    if (!Array.isArray(savedMealPlans) || !savedMealPlans.length) {
-      try {
-        const localSaved = JSON.parse(localStorage.getItem('gymhelper_saved_plans') || '[]');
-        if (Array.isArray(localSaved)) {
-          savedMealPlans = localSaved.filter(function(p) { return p && p.plan_type === 'meal'; });
+    try {
+      const localSaved = JSON.parse(sessionStorage.getItem('gymhelper_saved_plans') || '[]');
+      const localMeals = Array.isArray(localSaved)
+        ? localSaved.filter(function(p) { return p && p.plan_type === 'meal'; })
+        : [];
+      if (!Array.isArray(savedMealPlans) || !savedMealPlans.length) {
+        savedMealPlans = localMeals;
+      } else if (localMeals.length) {
+        const latestLocal = Math.max.apply(null, localMeals.map(function(p) { return Date.parse(p.created_at || 0) || 0; }));
+        const latestServer = Math.max.apply(null, savedMealPlans.map(function(p) { return Date.parse(p.created_at || 0) || 0; }));
+        if (latestLocal >= latestServer) {
+          savedMealPlans = localMeals;
         }
-      } catch (e) {}
-    } else {
-      try {
-        const existingLocal = JSON.parse(localStorage.getItem('gymhelper_saved_plans') || '[]');
-        const nonMeal = Array.isArray(existingLocal) ? existingLocal.filter(function(p) { return p && p.plan_type !== 'meal'; }) : [];
-        localStorage.setItem('gymhelper_saved_plans', JSON.stringify(savedMealPlans.concat(nonMeal)));
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
     const state = {
       mode: 'home',
       hasPlan: savedMealPlans.length > 0,
@@ -224,6 +226,7 @@
     const selectedPlanTitleEl = document.getElementById('selected-plan-title');
     const selectedPlanDateEl = document.getElementById('selected-plan-date');
     const selectedPlanPreviewEl = document.getElementById('selected-plan-preview');
+    const updateInMealPlanLink = document.getElementById('update-in-meal-plan-link');
 
     function renderPlanSelector() {
       if (!planSelectorEl || !savedMealPlans.length) return;
@@ -245,6 +248,13 @@
         });
         planSelectorEl.appendChild(btn);
       });
+
+      if (activePlan && updateInMealPlanLink) {
+        updateInMealPlanLink.href = '/chat?tab=grocery&edit_plan_id=' + encodeURIComponent(activePlan.id);
+        try {
+          sessionStorage.setItem('gymhelper_editing_plan_fallback', JSON.stringify(activePlan));
+        } catch (e) {}
+      }
 
       if (activePlan && selectedPlanTitleEl && selectedPlanPreviewEl) {
         selectedPlanTitleEl.textContent = activePlan.title || 'Meal Plan';
@@ -403,7 +413,14 @@
           const img = document.createElement('img');
           img.src = r.image_url;
           img.alt = r.title;
+          img.referrerPolicy = 'no-referrer';
           img.className = 'w-full h-52 object-cover bg-panel';
+          img.onerror = function() {
+            const ph = document.createElement('div');
+            ph.className = 'w-full h-52 bg-panel flex items-center justify-center text-ink-faint text-[13px] px-4 text-center';
+            ph.textContent = r.title;
+            img.replaceWith(ph);
+          };
           card.appendChild(img);
         } else {
           const placeholder = document.createElement('div');

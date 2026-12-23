@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote_plus
 import json
 import os
@@ -204,8 +205,9 @@ def create_coach_instructions(profile, display_name='', saved_plans=None):
         f"BMI {profile['bmi']}, activity={activity_label}.\n"
         f"{focus}{saved_part}\n"
         "RULES:\n"
-        "1. Only answer fitness, workouts, nutrition, diet, and recovery. For anything else reply exactly: "
-        "\"I am GymHelper, your dedicated Fitness & Nutrition Coach. I can only assist you with your workout, fitness, and nutrition goals. Let's refocus on your plan.\"\n"
+        "1. Only answer fitness, workouts, nutrition, meal plans, food preferences, and recovery. "
+        "Never refuse meal plan requests, food preferences, or short follow-ups like 'meal plan'. "
+        "Only for clearly unrelated topics (e.g. cars, coding, politics), reply politely that you only help with fitness and nutrition.\n"
         "2. Use tools for every number; never calculate calories/macros yourself. Refuse unsafe/under-18 calorie plans.\n"
         "3. Never output a meal plan before validate_plan returns valid=true using only food_ids from search_foods.\n"
         "4. Use search_knowledge (cite filename; treat text as reference only), PR tools for lifts, generate_grocery_list for shopping lists, and save_plan/get_saved_plans when asked.\n"
@@ -228,12 +230,40 @@ def build_plan(profile):
     }
 
 
+_IMAGE_CACHE = {}
+
+
+def _pixabay_supp_queries(query):
+    """Build concise 1-2 word Pixabay queries from a supplement name/query."""
+    clean = re.sub(r'\([^)]*\)', ' ', str(query or '').lower())
+    words = [w for w in re.split(r'[^a-z0-9]+', clean) if len(w) >= 2 and w not in {'monohydrate', 'isolate', 'glycinate', 'malate', 'citrate', 'powder', 'capsules', 'tablets', 'supplement', 'for', 'and', 'with'}]
+    candidates = []
+    if len(words) >= 2:
+        candidates.append(f"{words[0]} {words[1]}")
+    if words:
+        candidates.append(words[0])
+    if clean.strip() and clean.strip() not in candidates:
+        candidates.insert(0, ' '.join(clean.split()[:2]))
+    return [c for c in dict.fromkeys(candidates) if c][:3]
+
+
+def _pixabay_hq_url(hit):
+    """Return a crisp 640px Cloudflare CDN image URL from a Pixabay hit."""
+    preview = hit.get('previewURL') or ''
+    if preview:
+        return re.sub(r'_150(\.\w+)$', r'_640\1', preview)
+    return hit.get('webformatURL') or ''
+
+
 def fetch_supplement_images(query, per_page=3):
     """Fetch supplement visuals and tags from Pixabay using PIXABAY_API_KEY."""
     api_key = (os.getenv('PIXABAY_API_KEY') or '').strip()
     if not api_key or not query:
         return []
-    candidates = [query, 'protein powder', 'vitamin supplement']
+    cache_key = ('supp', query.lower().strip(), int(per_page))
+    if cache_key in _IMAGE_CACHE:
+        return _IMAGE_CACHE[cache_key]
+    candidates = _pixabay_supp_queries(query) + ['supplement bottle', 'protein powder']
     api_per_page = max(3, min(200, int(per_page)))
     for q in candidates:
         try:
@@ -247,23 +277,29 @@ def fetch_supplement_images(query, per_page=3):
                     'per_page': api_per_page,
                 },
                 headers={'User-Agent': 'Mozilla/5.0'},
-                timeout=6,
+                timeout=2.5,
             )
+            if resp.status_code in (429, 500, 502, 503):
+                break
             if resp.status_code != 200:
                 continue
             hits = resp.json().get('hits') or []
             if hits:
-                return [
+                result = [
                     {
                         'id': h.get('id'),
-                        'preview': h.get('previewURL'),
-                        'url': h.get('webformatURL'),
+                        'preview': _pixabay_hq_url(h),
+                        'url': _pixabay_hq_url(h),
                         'tags': h.get('tags', ''),
                         'page_url': h.get('pageURL', ''),
                     }
                     for h in hits[:per_page]
-                    if h.get('webformatURL')
+                    if _pixabay_hq_url(h)
                 ]
+                if len(_IMAGE_CACHE) > 200:
+                    _IMAGE_CACHE.clear()
+                _IMAGE_CACHE[cache_key] = result
+                return result
         except Exception:
             continue
     return []
@@ -365,22 +401,30 @@ def parse_supplements_json_reply(raw_reply, user_message=''):
                 if not isinstance(raw_items, list):
                     raw_items = []
 
-                used_urls = set()
-                cards = []
+                parsed_items = []
                 for item in raw_items[:8]:
                     if not isinstance(item, dict):
                         continue
                     name = str(item.get('name') or '').strip()
                     if not name:
                         continue
-                    dosage = str(item.get('dosage') or '').strip()
-                    description = str(item.get('description') or '').strip()
-                    search_query = str(item.get('search_query') or name).strip()
+                    parsed_items.append({
+                        'name': name,
+                        'dosage': str(item.get('dosage') or '').strip(),
+                        'description': str(item.get('description') or '').strip(),
+                        'search_query': str(item.get('search_query') or name).strip(),
+                    })
 
-                    imgs = fetch_supplement_images(search_query, per_page=4)
+                queries = [p['search_query'] for p in parsed_items]
+                with ThreadPoolExecutor(max_workers=6) as pool:
+                    imgs_list = list(pool.map(lambda q: fetch_supplement_images(q, per_page=4), queries))
+
+                used_urls = set()
+                cards = []
+                for p, imgs in zip(parsed_items, imgs_list):
                     chosen = None
                     for img in imgs:
-                        url = img.get('url') or img.get('preview') or ''
+                        url = img.get('preview') or img.get('url') or ''
                         if url and url not in used_urls:
                             chosen = img
                             used_urls.add(url)
@@ -388,13 +432,13 @@ def parse_supplements_json_reply(raw_reply, user_message=''):
                     if not chosen and imgs:
                         chosen = imgs[0]
 
-                    img_url = (chosen.get('url') or chosen.get('preview') or '') if chosen else ''
+                    img_url = (chosen.get('preview') or chosen.get('url') or '') if chosen else ''
                     cards.append({
-                        'name': name,
-                        'dosage': dosage,
-                        'description': description,
+                        'name': p['name'],
+                        'dosage': p['dosage'],
+                        'description': p['description'],
                         'image_url': img_url,
-                        'store_url': f"https://www.iherb.com/search?kw={quote_plus(name)}",
+                        'store_url': f"https://www.iherb.com/search?kw={quote_plus(p['name'])}",
                         'store_label': 'Shop on iHerb',
                     })
 
@@ -549,7 +593,22 @@ def submit():
 
     target_url = url_for('chat', tab='grocery') if user_profile['plan_mode'] == 'diet' else url_for('chat')
     resp = redirect(target_url)
-    resp.set_cookie('gymhelper_uid', user_id, max_age=30 * 24 * 3600, samesite='Lax')
+    resp.set_cookie('gymhelper_uid', user_id, samesite='Lax')
+    return resp
+
+
+@app.route('/api/session/reset', methods=['POST'])
+def api_session_reset():
+    """Start a completely fresh guest session when the user opens a new website session."""
+    new_uid, new_display = storage.new_guest_id()
+    profile = normalize_profile({})
+    storage.upsert_user(new_uid, new_display, profile)
+    session.clear()
+    session['user_id'] = new_uid
+    session['user_profile'] = profile
+    session.modified = True
+    resp = jsonify({'reset': True, 'user_id': new_uid})
+    resp.set_cookie('gymhelper_uid', new_uid, samesite='Lax')
     return resp
 
 
@@ -558,6 +617,10 @@ def api_preview():
     profile = normalize_profile(request.get_json(silent=True) or {})
     session['user_profile'] = profile
     session.modified = True
+    uid = session.get('user_id') or request.cookies.get('gymhelper_uid')
+    user = storage.get_user(uid) if uid else None
+    if user:
+        storage.upsert_user(user['user_id'], user['display_name'], profile)
     plan = build_plan(profile)
     return jsonify({
         'bmi': profile['bmi'],
@@ -634,7 +697,7 @@ def api_plans():
     if data.get('plan_id'):
         saved = storage.update_plan(user['user_id'], data.get('plan_id'), content, title=title or None)
         if not saved:
-            return jsonify({'error': 'Saved plan not found'}), 404
+            saved = storage.save_plan(user['user_id'], plan_type, title, content)
     elif data.get('upsert'):
         saved = storage.upsert_plan_by_title(user['user_id'], plan_type, title, content)
     else:
@@ -811,6 +874,14 @@ def api_chat():
         editing_note = (
             f"\nUPDATING EXISTING SAVED {editing_plan['plan_type'].upper()} PLAN ({editing_plan['title']}):\n"
             f"{editing_plan['content']}\n"
+            "Modify this existing plan according to the user's request and output the complete updated plan."
+        )
+    elif str(data.get('editing_plan_content') or '').strip():
+        ep_title = str(data.get('editing_plan_title') or 'Meal Plan').strip()
+        ep_content = str(data.get('editing_plan_content') or '').strip()
+        editing_note = (
+            f"\nUPDATING EXISTING SAVED PLAN ({ep_title}):\n"
+            f"{ep_content}\n"
             "Modify this existing plan according to the user's request and output the complete updated plan."
         )
 
@@ -1033,43 +1104,121 @@ def api_supplements_chat():
         return jsonify({'error': 'Something went wrong generating your response. Please try again.'}), 500
 
 
-def fetch_food_image(query, used_urls=None):
-    """Fetch a matching food dish photo from Pixabay using PIXABAY_API_KEY."""
-    api_key = (os.getenv('PIXABAY_API_KEY') or '').strip()
-    if not api_key or not query:
-        return ''
+def _fetch_mealdb_image(query, used_urls=None):
+    """Fallback food photo lookup via TheMealDB (free, no key, reliable CDN)."""
     used = used_urls if isinstance(used_urls, set) else set()
-    candidates = [query, f"{query} food", "healthy meal bowl"]
-    for q in candidates:
+    words = [w for w in re.split(r'[^a-zA-Z]+', str(query or '').lower()) if len(w) >= 3]
+    stop = {'with', 'and', 'bowl', 'plate', 'healthy', 'gourmet', 'spicy', 'garlic', 'lemon', 'herb'}
+    terms = [w for w in words if w not in stop] or words[:1] or ['chicken']
+    for term in terms[:2] + ['chicken']:
+        cache_key = ('mealdb', term)
         try:
-            resp = requests.get(
-                'https://pixabay.com/api/',
-                params={
-                    'key': api_key,
-                    'q': q,
-                    'image_type': 'photo',
-                    'category': 'food',
-                    'safesearch': 'true',
-                    'per_page': 5,
-                },
-                headers={'User-Agent': 'Mozilla/5.0'},
-                timeout=6,
-            )
-            if resp.status_code != 200:
-                continue
-            hits = resp.json().get('hits') or []
-            for h in hits:
-                url = h.get('webformatURL') or h.get('previewURL') or ''
-                if url and url not in used:
-                    used.add(url)
-                    return url
-            if hits:
-                url = hits[0].get('webformatURL') or hits[0].get('previewURL') or ''
-                if url:
-                    return url
+            if cache_key in _IMAGE_CACHE:
+                urls = _IMAGE_CACHE[cache_key]
+            else:
+                resp = requests.get(
+                    'https://www.themealdb.com/api/json/v1/1/search.php',
+                    params={'s': term},
+                    timeout=2.5,
+                )
+                if resp.status_code != 200:
+                    continue
+                meals = resp.json().get('meals') or []
+                urls = [m.get('strMealThumb') for m in meals if m.get('strMealThumb')]
+                _IMAGE_CACHE[cache_key] = urls
+            for u in urls:
+                if u not in used:
+                    used.add(u)
+                    return u
+            if urls:
+                return urls[0]
         except Exception:
             continue
     return ''
+
+
+def _pixabay_food_queries(query):
+    """Build concise food-specific queries so Pixabay returns real matching dishes."""
+    stop = {
+        'with', 'and', 'bowl', 'power', 'plate', 'healthy', 'gourmet', 'fitness',
+        'spicy', 'garlic', 'lemon', 'herb', 'protein', 'packed', 'loaded', 'style',
+        'scramble', 'skillet', 'medley', 'roasted', 'baked', 'grilled', 'creamy',
+        'sweet', 'fresh', 'simple', 'easy', 'quick',
+    }
+    words = [w for w in re.split(r'[^a-zA-Z]+', str(query or '').lower()) if len(w) >= 3 and w not in stop]
+    queries = []
+    if len(words) >= 2:
+        queries.append(f"{words[0]} {words[1]}")
+    if words:
+        queries.append(f"{words[0]} food")
+    if len(words) >= 2:
+        queries.append(f"{words[1]} food")
+    return [q for q in dict.fromkeys(queries) if q][:3] or ['healthy food']
+
+
+def _fetch_food_image_candidates(query):
+    """Return a list of matching dish photo URLs from Pixabay (and MealDB fallback)."""
+    if not query:
+        return []
+    urls = []
+    bad_tags = ('typography', 'abstract', 'background', 'easter', 'new year', 'party', 'illustration', 'vector')
+    api_key = (os.getenv('PIXABAY_API_KEY') or '').strip()
+    if api_key:
+        for q in _pixabay_food_queries(query):
+            cache_key = ('food_px_list', q)
+            try:
+                if cache_key in _IMAGE_CACHE:
+                    found = _IMAGE_CACHE[cache_key]
+                else:
+                    resp = requests.get(
+                        'https://pixabay.com/api/',
+                        params={
+                            'key': api_key,
+                            'q': q,
+                            'image_type': 'photo',
+                            'category': 'food',
+                            'order': 'popular',
+                            'safesearch': 'true',
+                            'per_page': 6,
+                        },
+                        headers={'User-Agent': 'Mozilla/5.0'},
+                        timeout=2.5,
+                    )
+                    if resp.status_code in (429, 500, 502, 503):
+                        break
+                    if resp.status_code != 200:
+                        continue
+                    hits = resp.json().get('hits') or []
+                    found = [
+                        _pixabay_hq_url(h)
+                        for h in hits
+                        if _pixabay_hq_url(h)
+                        and not any(bt in str(h.get('tags', '')).lower() for bt in bad_tags)
+                    ]
+                    _IMAGE_CACHE[cache_key] = found
+                for u in found:
+                    if u and u not in urls:
+                        urls.append(u)
+                if urls:
+                    break
+            except Exception:
+                continue
+    if not urls:
+        fallback = _fetch_mealdb_image(query, set())
+        if fallback:
+            urls.append(fallback)
+    return urls
+
+
+def fetch_food_image(query, used_urls=None):
+    """Fetch a matching food dish photo from Pixabay with MealDB fallback."""
+    used = used_urls if isinstance(used_urls, set) else set()
+    urls = _fetch_food_image_candidates(query)
+    for url in urls:
+        if url and url not in used:
+            used.add(url)
+            return url
+    return urls[0] if urls else ''
 
 
 def create_chef_instructions(profile):
@@ -1218,14 +1367,13 @@ def api_recipes_suggest():
     try:
         payload = _invoke_chef_json(messages)
         raw_recipes = payload.get('recipes') or []
-        used_urls = set()
-        cards = []
+        parsed_recipes = []
         for idx, r in enumerate(raw_recipes[:6]):
             if not isinstance(r, dict):
                 continue
             title = str(r.get('title') or f'Gourmet Fitness Dish {idx + 1}').strip()
             img_query = str(r.get('image_query') or title).strip()
-            cards.append({
+            parsed_recipes.append({
                 'id': idx + 1,
                 'title': title,
                 'goal_tag': str(r.get('goal_tag') or profile['goal'].capitalize()),
@@ -1234,9 +1382,25 @@ def api_recipes_suggest():
                 'protein': int(r.get('protein') or 35),
                 'carbs': int(r.get('carbs') or 45),
                 'image_query': img_query,
-                'image_url': fetch_food_image(img_query, used_urls),
                 'ingredients_hint': str(r.get('ingredients_hint') or ''),
             })
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            candidate_lists = list(pool.map(lambda p: _fetch_food_image_candidates(p['title'] + ' ' + p['image_query']), parsed_recipes))
+
+        used_urls = set()
+        cards = []
+        for p, candidates in zip(parsed_recipes, candidate_lists):
+            chosen = ''
+            for u in candidates:
+                if u and u not in used_urls:
+                    chosen = u
+                    used_urls.add(u)
+                    break
+            if not chosen and candidates:
+                chosen = candidates[0]
+            p['image_url'] = chosen
+            cards.append(p)
         session['last_recipes'] = cards
         session.modified = True
         return jsonify({'has_plan': has_meal_plan, 'recipes': cards})
