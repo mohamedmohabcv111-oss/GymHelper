@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymHelper — Supplements Master</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/session-guard.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="text-ink font-sans h-[100dvh] flex overflow-hidden antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
+
+  <aside id="supp-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[340px] shrink-0 flex-col border-r border-hairline bg-[#f6fafe] overflow-y-auto px-6 py-5">
+    <div class="flex items-center justify-between border-b border-hairline pb-3">
+      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Supplements Master Brief</p>
+      <button type="button" id="aside-close-btn" class="lg:hidden text-[13px] text-ink-soft hover:text-ink">
+        Close
+      </button>
+    </div>
+
+    <div class="pt-4 flex flex-col">
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Weight</span>
+        <span class="figure text-num-md">{{ profile.weight }} kg</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Height</span>
+        <span class="figure text-num-md">{{ profile.height }} cm</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Age / Sex</span>
+        <span class="text-[14px] font-medium capitalize text-ink">{{ profile.age }} yr · {{ profile.sex }}</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">BMI</span>
+        <span class="figure text-num-md">{{ profile.bmi }}</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Goal</span>
+        <span class="text-[14px] font-medium capitalize text-ink">{{ supp_profile.supp_goal.replace('_', ' ') }}</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Focus</span>
+        <span class="text-[14px] font-medium capitalize text-ink">{{ supp_profile.supp_focus.replace('_', ' ') }}</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Dietary Pref</span>
+        <span class="text-[14px] font-medium capitalize text-ink">{{ supp_profile.dietary_pref.replace('_', ' ') }}</span>
+      </div>
+      <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
+        <span class="text-[13px] text-ink-soft">Medical Condition</span>
+        <span class="text-[14px] font-semibold {{ 'text-warn' if supp_profile.has_condition == 'yes' else 'text-ink' }}">
+          {{ 'Yes' if supp_profile.has_condition == 'yes' else 'No' }}
+        </span>
+      </div>
+
+      <div class="mt-6">
+        <a href="/supplements" class="block text-center w-full rounded-field border border-hairline-strong bg-thread py-2 text-[13px] font-medium text-ink-soft hover:border-ink-faint">
+          Change Supplement Preferences
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0 bg-transparent">
+    <header class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="/supplements" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Back to Supplements Master">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <div class="min-w-0">
+          <h1 class="text-num-md text-ink flex items-center gap-1.5 truncate">
+            <span>Supplements Master</span>
+            <span class="w-1.5 h-1.5 rounded-pill bg-emerald-600 inline-block flex-shrink-0"></span>
+          </h1>
+          <p class="hidden lg:block text-[11px] text-ink-faint truncate">Dr. Supplements · Evidence-Based Supplement Specialist</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span class="hidden sm:inline figure text-[12px] text-ink-faint">
+          {{ profile.weight }}kg · {{ profile.height }}cm · BMI {{ profile.bmi }}
+        </span>
+        <button type="button" id="aside-open-btn" class="lg:hidden rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
+          Brief
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
+      <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
+        <article class="msg-coach">
+          <p class="msg-status">Dr. Supplements · Supplements Master</p>
+          <div id="initial-thread-content" data-raw="{{ initial_message }}" class="thread-content"></div>
+        </article>
+      </div>
+
+      <div id="typing-indicator" class="hidden items-center gap-2 text-[11px] text-ink-faint pl-5 pb-2 figure">
+        <span class="working-dot" aria-hidden="true"></span>
+        <span>Dr. Supplements is reviewing...</span>
+      </div>
+
+      <div class="flex-shrink-0 pt-1 pb-4 sm:pb-6 w-full">
+        <form id="chat-form" class="bg-thread border border-hairline-strong rounded-field px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 sm:gap-3 shadow-elevation lg:shadow-none focus-within:border-accent transition-colors min-h-[48px] w-full">
+          <input
+            id="user-input"
+            type="text"
+            placeholder="Ask Dr. Supplements..."
+            autocomplete="off"
+            required
+            class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none text-[15px] text-ink placeholder:text-ink-faint min-w-0"
+          >
+          <button
+            type="submit"
+            id="send-btn"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-pill bg-accent text-white hover:opacity-95 transition-opacity flex-shrink-0"
+          >
+            <span class="material-symbols-outlined text-[18px]">send</span>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <template id="tpl-coach">
+    <article class="msg-coach">
+      <p class="msg-status">Dr. Supplements · Supplements Master</p>
+      <div class="thread-content"></div>
+      <div class="supp-cards-grid hidden"></div>
+    </article>
+  </template>
+
+  <template id="tpl-user">
+    <article class="msg-user"><div class="msg-user-body"></div></article>
+  </template>
+
+  <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
+  <script id="supp-profile-data" type="application/json">{{ supp_profile|tojson|safe }}</script>
+
+  <script>
+    const messagesBox = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const initialContent = document.getElementById('initial-thread-content');
+    const tplCoach = document.getElementById('tpl-coach');
+    const tplUser = document.getElementById('tpl-user');
+    const suppAside = document.getElementById('supp-aside');
+    const asideOpenBtn = document.getElementById('aside-open-btn');
+    const asideCloseBtn = document.getElementById('aside-close-btn');
+
+    const clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
+    const suppProfile = JSON.parse(document.getElementById('supp-profile-data').textContent || '{}');
+
+    function renderMarkdown(raw) {
+      const html = marked.parse(raw || '');
+      return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+    }
+
+    if (initialContent) {
+      initialContent.innerHTML = renderMarkdown(initialContent.getAttribute('data-raw') || '');
+    }
+
+    if (asideOpenBtn && suppAside) {
+      asideOpenBtn.addEventListener('click', function() {
+        suppAside.classList.remove('hidden');
+        suppAside.classList.add('flex');
+      });
+    }
+    if (asideCloseBtn && suppAside) {
+      asideCloseBtn.addEventListener('click', function() {
+        suppAside.classList.add('hidden');
+        suppAside.classList.remove('flex');
+      });
+    }
+
+    function scrollToBottom() {
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      const node = tplUser.content.cloneNode(true);
+      node.querySelector('.msg-user-body').textContent = text;
+      messagesBox.appendChild(node);
+      scrollToBottom();
+    }
+
+    function addCoachMessage(text, cards) {
+      const node = tplCoach.content.cloneNode(true);
+      node.querySelector('.thread-content').innerHTML = renderMarkdown(text);
+
+      const grid = node.querySelector('.supp-cards-grid');
+      if (Array.isArray(cards) && cards.length) {
+        grid.classList.remove('hidden');
+        cards.forEach(function(item) {
+          const card = document.createElement('div');
+          card.className = 'supp-card';
+
+          if (item.image_url) {
+            const img = document.createElement('img');
+            img.src = item.image_url;
+            img.alt = item.name || 'Supplement';
+            img.referrerPolicy = 'no-referrer';
+            img.className = 'supp-card-img';
+            img.onerror = function() { img.remove(); };
+            card.appendChild(img);
+          }
+
+          const body = document.createElement('div');
+          body.className = 'supp-card-body';
+
+          const title = document.createElement('h4');
+          title.className = 'supp-card-title';
+          title.textContent = item.name || 'Supplement';
+          body.appendChild(title);
+
+          if (item.dosage) {
+            const dosage = document.createElement('span');
+            dosage.className = 'supp-card-dosage';
+            dosage.textContent = item.dosage;
+            body.appendChild(dosage);
+          }
+
+          const desc = document.createElement('p');
+          desc.className = 'supp-card-desc';
+          desc.textContent = item.description || '';
+
+          body.appendChild(desc);
+          card.appendChild(body);
+
+          if (item.store_url) {
+            const meta = document.createElement('div');
+            meta.className = 'supp-card-meta';
+            const link = document.createElement('a');
+            link.href = item.store_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'supp-store-link';
+            link.textContent = (item.store_label || 'Shop on iHerb') + ' →';
+            meta.appendChild(link);
+            card.appendChild(meta);
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      messagesBox.appendChild(node);
+      scrollToBottom();
+    }
+
+    chatForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const messageText = userInput.value.trim();
+      if (!messageText) return;
+
+      addUserMessage(messageText);
+      userInput.value = '';
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+      typingIndicator.classList.remove('hidden');
+      typingIndicator.classList.add('flex');
+      scrollToBottom();
+
+      try {
+        const res = await fetch('/api/supplements/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: messageText,
+            profile: clientProfile,
+            supp_profile: suppProfile
+          }),
+        });
+        const result = await res.json();
+        typingIndicator.classList.add('hidden');
+        typingIndicator.classList.remove('flex');
+
+        if (result && result.response) {
+          addCoachMessage(result.response, result.cards);
+        } else if (result && result.error) {
+          addCoachMessage(result.error);
+        } else {
+          addCoachMessage('Sorry, I could not answer that. Please try again.');
+        }
+      } catch (err) {
+        typingIndicator.classList.add('hidden');
+        typingIndicator.classList.remove('flex');
+        addCoachMessage('Connection error. Please check your internet and try again.');
+      }
+
+      userInput.disabled = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+      scrollToBottom();
+    });
+  </script>
+</body>
+</html>

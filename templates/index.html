@@ -6,28 +6,51 @@
   <title>GymHelper — Training Log</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="{{ url_for('static', filename='js/tailwind-config.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/session-guard.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-panel text-ink font-sans min-h-screen antialiased">
-  <div class="mx-auto max-w-[1180px] px-6 py-10">
+<body class="min-h-screen font-sans text-ink antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
+  <nav class="grand-nav-bar" aria-label="Primary tabs">
+    <div class="mx-auto max-w-[1180px] px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="grand-tabs-wrap">
+        <a href="/" aria-current="page" class="grand-tab is-active">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+          <span>Coach</span>
+        </a>
+        <a href="/supplements" id="nav-supplements-tab" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medication</span>
+          <span>Supplements Master</span>
+          <span class="grand-tab-badge">Dr. Supplements</span>
+        </a>
+        <a href="/recipes" id="nav-recipes-tab" class="grand-tab">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+          <span>Recipes Master</span>
+          <span class="grand-tab-badge">Chef</span>
+        </a>
+      </div>
+      <span class="hidden md:inline text-[12px] text-ink-faint">InBody &amp; Supplement Intelligence</span>
+    </div>
+  </nav>
+
+  <div class="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 sm:py-10">
     <div class="progress-rule" aria-hidden="true">
       <span data-step-fill></span>
     </div>
 
-    <div class="mt-10 grid gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-      <form id="plan-form" method="POST" action="/submit" class="flex flex-col gap-12">
+    <div class="mt-6 sm:mt-10 grid gap-8 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <form id="plan-form" method="POST" action="/submit" class="contents lg:flex lg:flex-col lg:gap-12">
         <input type="hidden" name="sex" id="input-sex" value="male">
         <input type="hidden" name="goal" id="input-goal" value="bulk">
         <input type="hidden" name="plan_mode" id="input-plan-mode" value="workout">
         <input type="hidden" name="split" id="input-split" value="full_body">
 
-        <header class="flex flex-col gap-2">
+        <header class="order-1 lg:order-none flex flex-col gap-2">
           <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">GymHelper · Training Log</p>
-          <h1 class="text-num-xl font-sans text-ink tracking-tight">Set up your plan</h1>
+          <h1 class="page-hero-title font-sans text-ink tracking-tight">Set up your plan</h1>
           <p class="text-[14px] text-ink-soft max-w-xl">Enter your measurements, select your trajectory, and open the coach logbook.</p>
         </header>
 
-        <section data-step-group="1" class="flex flex-col gap-6">
+        <section data-step-group="1" class="order-2 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div>
             <h2 class="text-num-lg font-sans text-ink">InBody Details</h2>
             <p class="mt-1 text-[13px] text-ink-soft">Used to compute BMI, basal metabolic rate, and activity expenditure.</p>
@@ -47,17 +70,17 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <label class="flex flex-col gap-2">
               <span class="text-[13px] font-medium text-ink-soft">Weight (kg)</span>
-              <input id="s-weight" name="weight" type="number" min="35" max="220" value="75" required inputmode="decimal" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+              <input id="s-weight" name="weight" type="number" min="35" max="220" value="75" required inputmode="decimal" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2.5 figure text-[15px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
             </label>
 
             <label class="flex flex-col gap-2">
               <span class="text-[13px] font-medium text-ink-soft">Height (cm)</span>
-              <input id="s-height" name="height" type="number" min="120" max="230" value="178" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+              <input id="s-height" name="height" type="number" min="120" max="230" value="178" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2.5 figure text-[15px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
             </label>
 
             <label class="flex flex-col gap-2">
               <span class="text-[13px] font-medium text-ink-soft">Age</span>
-              <input id="s-age" name="age" type="number" min="14" max="90" value="25" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 figure text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+              <input id="s-age" name="age" type="number" min="14" max="90" value="25" required inputmode="numeric" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2.5 figure text-[15px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
             </label>
 
             <div class="flex flex-col gap-2">
@@ -66,7 +89,7 @@
                 <button type="button" data-sex="male" aria-pressed="true" class="s-sex-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 text-[14px] font-medium">
                   <span>Male</span>
                 </button>
-                <button type="button" data-sex="female" aria-pressed="false" class="s-sex-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium">
+                <button type="button" data-sex="female" aria-pressed="false" class="s-sex-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 text-[14px] font-medium">
                   <span>Female</span>
                 </button>
               </div>
@@ -75,7 +98,7 @@
 
           <label class="flex flex-col gap-2">
             <span class="text-[13px] font-medium text-ink-soft">Activity Level</span>
-            <select id="s-activity" name="activity_level" class="w-full rounded-field border border-hairline-strong bg-thread px-3 py-2.5 text-[15px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            <select id="s-activity" name="activity_level" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2.5 text-[15px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
               <option value="sedentary">Sedentary (desk job, little exercise)</option>
               <option value="light">Light (1–2 workouts/week)</option>
               <option value="moderate" selected>Moderate (3–4 workouts/week)</option>
@@ -85,7 +108,7 @@
           </label>
         </section>
 
-        <section data-step-group="2" class="border-t border-hairline pt-8 flex flex-col gap-6">
+        <section data-step-group="2" class="order-4 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div>
             <h2 class="text-num-lg font-sans text-ink">Bulk or Cut</h2>
             <p class="mt-1 text-[13px] text-ink-soft">Sets whether daily calories aim above or below maintenance.</p>
@@ -97,14 +120,14 @@
               <span>Bulk</span>
             </button>
 
-            <button type="button" data-goal="cut" aria-pressed="false" class="s-goal-btn rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold">
+            <button type="button" data-goal="cut" aria-pressed="false" class="s-goal-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint p-4 flex items-center justify-center gap-2.5 text-[15px] font-semibold">
               <span class="material-symbols-outlined text-[20px]" aria-hidden="true">trending_down</span>
               <span>Cut</span>
             </button>
           </div>
         </section>
 
-        <section data-step-group="3" class="border-t border-hairline pt-8 flex flex-col gap-6">
+        <section data-step-group="3" class="order-5 lg:order-none rounded-card border border-hairline bg-thread p-6 sm:p-7 shadow-elevation flex flex-col gap-6">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 class="text-num-lg font-sans text-ink">Workout or Diet Plan</h2>
@@ -156,14 +179,14 @@
           </div>
         </section>
 
-        <div class="pt-2">
-          <button id="s-submit-btn" type="submit" class="w-full rounded-field bg-accent text-white h-12 text-[15px] font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 transition-opacity">
+        <div class="order-6 lg:order-none pt-2">
+          <button id="s-submit-btn" type="submit" class="w-full rounded-field bg-accent text-white h-12 text-[15px] font-semibold shadow-elevation hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 transition-opacity">
             <span>Submit &amp; Start with AI Coach</span>
           </button>
         </div>
       </form>
 
-      <aside class="hidden lg:block sticky top-10 rounded-card border border-hairline bg-thread p-5">
+      <aside class="order-3 lg:order-none block lg:sticky lg:top-10 rounded-card border border-hairline bg-thread p-5 shadow-elevation">
         <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-3 border-b border-hairline">Live Preview</p>
 
         <div class="py-4 border-b border-hairline">
@@ -371,11 +394,15 @@
     }
 
     async function refreshPreview() {
+      const payload = readFormPayload();
+      try {
+        localStorage.setItem('gymhelper_profile', JSON.stringify(payload));
+      } catch (e) {}
       try {
         const res = await fetch('/api/preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(readFormPayload())
+          body: JSON.stringify(payload)
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -438,6 +465,13 @@
         markStepTouched(field);
         schedulePreview();
       });
+    });
+
+    planForm.addEventListener('submit', function() {
+      try {
+        sessionStorage.removeItem('gymhelper_tab_profiles');
+        sessionStorage.removeItem('gymhelper_configured_tabs');
+      } catch (e) {}
     });
 
     refreshPreview();
