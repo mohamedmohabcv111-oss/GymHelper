@@ -234,16 +234,35 @@ _IMAGE_CACHE = {}
 
 
 def _pixabay_supp_queries(query):
-    """Build concise 1-2 word Pixabay queries from a supplement name/query."""
-    clean = re.sub(r'\([^)]*\)', ' ', str(query or '').lower())
-    words = [w for w in re.split(r'[^a-z0-9]+', clean) if len(w) >= 2 and w not in {'monohydrate', 'isolate', 'glycinate', 'malate', 'citrate', 'powder', 'capsules', 'tablets', 'supplement', 'for', 'and', 'with'}]
+    """Build accurate supplement-specific Pixabay queries from the AI's supplement name/query."""
+    raw = re.sub(r'\([^)]*\)', ' ', str(query or '').lower()).strip()
+    if 'creatine' in raw:
+        return ['creatine supplement', 'creatine', 'white powder scoop']
+    if 'whey' in raw or 'casein' in raw or 'protein' in raw:
+        return ['whey protein', 'protein shake', 'protein powder']
+    if 'omega' in raw or 'fish oil' in raw:
+        return ['fish oil capsules', 'omega 3 capsules']
+    if 'beta' in raw and 'alanine' in raw:
+        return ['beta alanine', 'supplement capsules', 'fitness supplement']
+    if 'citrulline' in raw or 'arginine' in raw or 'bcaa' in raw or 'amino' in raw:
+        return ['amino acid supplement', 'supplement capsules', 'fitness supplement']
+    if 'vitamin d' in raw:
+        return ['vitamin d3', 'vitamin d capsules', 'vitamin pills']
+    if 'magnesium' in raw or 'zinc' in raw or 'calcium' in raw or 'iron' in raw:
+        word = next((w for w in ('magnesium', 'zinc', 'calcium', 'iron') if w in raw), 'mineral')
+        return [f'{word} supplement', f'{word} pills', 'supplement capsules']
+    if 'caffeine' in raw or 'pre-workout' in raw or 'pre workout' in raw:
+        return ['pre workout', 'fitness supplement', 'protein shaker']
+
+    words = [
+        w for w in re.split(r'[^a-z0-9]+', raw)
+        if len(w) >= 2 and w not in {'monohydrate', 'isolate', 'glycinate', 'malate', 'citrate', 'for', 'and', 'with'}
+    ]
     candidates = []
     if len(words) >= 2:
         candidates.append(f"{words[0]} {words[1]}")
     if words:
-        candidates.append(words[0])
-    if clean.strip() and clean.strip() not in candidates:
-        candidates.insert(0, ' '.join(clean.split()[:2]))
+        candidates.append(f"{words[0]} supplement")
     return [c for c in dict.fromkeys(candidates) if c][:3]
 
 
@@ -260,10 +279,14 @@ def fetch_supplement_images(query, per_page=3):
     api_key = (os.getenv('PIXABAY_API_KEY') or '').strip()
     if not api_key or not query:
         return []
-    cache_key = ('supp', query.lower().strip(), int(per_page))
+    cache_key = ('supp_v2', query.lower().strip(), int(per_page))
     if cache_key in _IMAGE_CACHE:
         return _IMAGE_CACHE[cache_key]
-    candidates = _pixabay_supp_queries(query) + ['supplement bottle', 'protein powder']
+    bad_tags = (
+        'holi', 'festival', 'color powder', 'paint', 'beet', 'plant', 'garden',
+        'orange', 'fruit', 'citrus', 'leaf', 'leaves', 'illustration', 'vector', 'cartoon',
+    )
+    candidates = _pixabay_supp_queries(query) + ['supplement capsules', 'protein shaker']
     api_per_page = max(3, min(200, int(per_page)))
     for q in candidates:
         try:
@@ -273,8 +296,9 @@ def fetch_supplement_images(query, per_page=3):
                     'key': api_key,
                     'q': q,
                     'image_type': 'photo',
+                    'order': 'popular',
                     'safesearch': 'true',
-                    'per_page': api_per_page,
+                    'per_page': max(6, api_per_page),
                 },
                 headers={'User-Agent': 'Mozilla/5.0'},
                 timeout=2.5,
@@ -284,7 +308,12 @@ def fetch_supplement_images(query, per_page=3):
             if resp.status_code != 200:
                 continue
             hits = resp.json().get('hits') or []
-            if hits:
+            filtered = [
+                h for h in hits
+                if _pixabay_hq_url(h)
+                and not any(bt in str(h.get('tags', '')).lower() for bt in bad_tags)
+            ]
+            if filtered:
                 result = [
                     {
                         'id': h.get('id'),
@@ -293,8 +322,7 @@ def fetch_supplement_images(query, per_page=3):
                         'tags': h.get('tags', ''),
                         'page_url': h.get('pageURL', ''),
                     }
-                    for h in hits[:per_page]
-                    if _pixabay_hq_url(h)
+                    for h in filtered[:per_page]
                 ]
                 if len(_IMAGE_CACHE) > 200:
                     _IMAGE_CACHE.clear()
@@ -1083,6 +1111,7 @@ def api_supplements_chat():
 
         raw_reply = (reply_msg.content or '').strip().replace('***', '')
         intro_text, cards = parse_supplements_json_reply(raw_reply, user_message)
+        intro_text = str(intro_text or '').replace('***', '')
 
         summary_names = ', '.join(c['name'] for c in cards)
         history_assistant = intro_text if not summary_names else f"{intro_text} (Suggested: {summary_names})"

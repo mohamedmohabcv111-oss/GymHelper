@@ -6,7 +6,7 @@
         if (k.indexOf('gymhelper') === 0) localStorage.removeItem(k);
       });
       fetch('/api/session/reset', { method: 'POST', keepalive: true }).then(function (r) {
-        if (r.ok && window.location.pathname !== '/') {
+        if (r.ok && window.location.pathname !== '/' && window.location.pathname !== '/setup') {
           window.location.reload();
         }
       }).catch(function () {});

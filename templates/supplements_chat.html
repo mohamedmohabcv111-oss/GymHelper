@@ -93,7 +93,7 @@
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
       <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
         <article class="msg-coach">
-          <p class="msg-status">Dr. Supplements · Supplements Master</p>
+          <p class="msg-status" data-status hidden></p>
           <div id="initial-thread-content" data-raw="{{ initial_message }}" class="thread-content"></div>
         </article>
       </div>
@@ -127,7 +127,7 @@
 
   <template id="tpl-coach">
     <article class="msg-coach">
-      <p class="msg-status">Dr. Supplements · Supplements Master</p>
+      <p class="msg-status" data-status hidden></p>
       <div class="thread-content"></div>
       <div class="supp-cards-grid hidden"></div>
     </article>
@@ -137,8 +137,8 @@
     <article class="msg-user"><div class="msg-user-body"></div></article>
   </template>
 
-  <script id="profile-data" type="application/json">{{ profile|tojson|safe }}</script>
-  <script id="supp-profile-data" type="application/json">{{ supp_profile|tojson|safe }}</script>
+  <script id="profile-data" type="text/plain">{{ profile|tojson|safe }}</script>
+  <script id="supp-profile-data" type="text/plain">{{ supp_profile|tojson|safe }}</script>
 
   <script>
     const messagesBox = document.getElementById('chat-messages');
@@ -156,13 +156,46 @@
     const clientProfile = JSON.parse(document.getElementById('profile-data').textContent || '{}');
     const suppProfile = JSON.parse(document.getElementById('supp-profile-data').textContent || '{}');
 
+    if (typeof marked !== 'undefined' && typeof marked.setOptions === 'function') {
+      marked.setOptions({ breaks: true, gfm: true });
+    }
+
     function renderMarkdown(raw) {
-      const html = marked.parse(raw || '');
+      const cleaned = String(raw || '').replace(/\*\*\*/g, '');
+      const html = marked.parse(cleaned);
       return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+    }
+
+    function stackMealTables(root) {
+      if (!root) return;
+      root.querySelectorAll('table').forEach(function (table) {
+        const list = document.createElement('div');
+        list.className = 'meal-list';
+        table.querySelectorAll('tbody tr').forEach(function (tr) {
+          const cells = Array.prototype.map.call(tr.querySelectorAll('td'), function (td) {
+            return td.textContent.trim();
+          });
+          const row = document.createElement('div');
+          row.className = 'meal-row';
+          const title = document.createElement('div');
+          title.className = 'meal-name';
+          title.textContent = cells[0] || '';
+          const food = document.createElement('div');
+          food.className = 'meal-food';
+          food.textContent = cells[1] || '';
+          const nums = document.createElement('div');
+          nums.className = 'meal-nums';
+          nums.textContent = cells.slice(2).join(' · ');
+          row.append(title, food, nums);
+          list.appendChild(row);
+        });
+        table.replaceWith(list);
+      });
     }
 
     if (initialContent) {
       initialContent.innerHTML = renderMarkdown(initialContent.getAttribute('data-raw') || '');
+      stackMealTables(initialContent);
     }
 
     if (asideOpenBtn && suppAside) {
@@ -190,8 +223,10 @@
     }
 
     function addCoachMessage(text, cards) {
-      const node = tplCoach.content.cloneNode(true);
-      node.querySelector('.thread-content').innerHTML = renderMarkdown(text);
+      const node = tplCoach.content.firstElementChild.cloneNode(true);
+      const contentEl = node.querySelector('.thread-content');
+      contentEl.innerHTML = renderMarkdown(text);
+      stackMealTables(contentEl);
 
       const grid = node.querySelector('.supp-cards-grid');
       if (Array.isArray(cards) && cards.length) {

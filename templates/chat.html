@@ -48,8 +48,11 @@
     </div>
 
     <div id="panel-tab-plan" role="tabpanel" class="pt-4">
-      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Profile
-      </p>
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-hairline">
+        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Profile</p>
+        <button type="button" id="change-workout-setup-btn"
+          class="rounded-field border border-hairline-strong bg-white px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
+      </div>
 
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Weight</span>
@@ -74,11 +77,7 @@
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Goal</span>
-        <span class="inline-flex items-center gap-2">
-          <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
-          <button type="button" id="change-workout-setup-btn"
-            class="rounded-field border border-hairline-strong bg-white px-2 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
-        </span>
+        <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">{% if profile.plan_mode == 'workout' %}Split{% else %}Target{% endif
@@ -241,9 +240,9 @@
     <header
       class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <a href="/"
+        <a href="/setup"
           class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft"
-          title="Home">
+          title="Coach Setup">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div class="min-w-0">
