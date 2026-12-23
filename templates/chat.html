@@ -210,12 +210,12 @@
   <div class="flex-1 flex flex-col min-w-0 bg-thread">
     <header class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Change Stats">
+        <a href="/setup" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Change Stats">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div class="min-w-0">
           <h1 class="text-num-md text-ink flex items-center gap-1.5 truncate">
-            <span>GymHelper</span>
+            <a href="/" class="hover:opacity-80">GymHelper</a>
             {% if user.display_name and user.display_name != 'Guest' %}
             <span class="text-[13px] font-normal text-ink-soft">· {{ user.display_name }}</span>
             {% endif %}

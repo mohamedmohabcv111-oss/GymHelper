@@ -224,6 +224,13 @@ def build_plan(profile):
 def home():
     uid = session.get('user_id') or request.cookies.get('gymhelper_uid')
     current_user = storage.get_user(uid) if uid else None
+    return render_template('landing.html', current_user=current_user)
+
+
+@app.route('/setup')
+def setup():
+    uid = session.get('user_id') or request.cookies.get('gymhelper_uid')
+    current_user = storage.get_user(uid) if uid else None
     return render_template('index.html', current_user=current_user)
 
 
