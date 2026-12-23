@@ -386,8 +386,55 @@ class TestFlaskApp(unittest.TestCase):
         storage.DB_PATH = self._orig_db
         self._tmpdir.cleanup()
 
-    def test_onboarding_renders_full_body_and_activity_level(self):
+    def test_landing_page_renders_gym_hero_and_coach_cta(self):
         resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn("/static/assets/hero.jpg", html)
+        self.assertIn("/static/style.css", html)
+        self.assertIn("/static/script.js", html)
+        self.assertIn("Lift with real numbers", html)
+        self.assertIn("Eat for your macros", html)
+        self.assertIn("Coached by GymHelper", html)
+        self.assertIn("Start Coaching", html)
+        self.assertIn('href="/chat"', html)
+        self.assertIn('href="/setup"', html)
+
+    def test_landing_page_entrance_accessibility_and_nojs_contract(self):
+        static_dir = Path(__file__).resolve().parent.parent / "static"
+        hero_asset = static_dir / "assets" / "hero.jpg"
+        self.assertTrue(hero_asset.exists())
+        self.assertLess(hero_asset.stat().st_size, 2 * 1024 * 1024)
+
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertNotIn("cdn.tailwindcss.com", html)
+        self.assertIn("GymHelper", html)
+        self.assertIn("AI strength and nutrition coach", html)
+        self.assertIn("Calibrating", html)
+        self.assertIn("Lift with real numbers", html)
+        self.assertIn("Eat for your macros", html)
+        self.assertIn("Coached by GymHelper", html)
+        self.assertIn("Scroll", html)
+        self.assertIn("Features", html)
+        self.assertIn("How it works", html)
+        self.assertIn("Coach", html)
+
+        # Every wired static file and destination route serves HTTP 200 cleanly
+        for path in ("/static/style.css", "/static/script.js", "/static/assets/hero.jpg", "/setup", "/chat"):
+            with self.client.get(path) as asset_resp:
+                self.assertEqual(asset_resp.status_code, 200, f"Expected 200 for {path}")
+                self.assertGreater(len(asset_resp.data), 0)
+
+        css = (static_dir / "style.css").read_text(encoding="utf-8")
+        js = (static_dir / "script.js").read_text(encoding="utf-8")
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        self.assertIn("@media (max-width: 767px)", css)
+        self.assertIn("prefers-reduced-motion: reduce", js)
+
+    def test_onboarding_renders_full_body_and_activity_level(self):
+        resp = self.client.get("/setup")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('data-split="full_body"', html)

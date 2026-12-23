@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,31 +16,40 @@
 {% set bmi_pos = ((bmi_clamped - 18) / 17 * 100) | round(1) %}
 {% set ctx = initial_state.context %}
 {% set ctx_pct = ((ctx.used_tokens / ctx.max_tokens * 100) | round(0)) if ctx.max_tokens else 0 %}
-<body class="text-ink font-sans h-[100dvh] flex overflow-hidden antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
 
-  <aside id="log-aside" class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-[#f6fafe] overflow-y-auto px-6 py-5">
+<body
+  class="text-ink font-sans h-[100dvh] flex overflow-hidden antialiased bg-gradient-to-b from-[#eef5fc] via-[#f6f9fd] to-[#f2f7fb]">
+
+  <aside id="log-aside"
+    class="hidden lg:flex fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[380px] shrink-0 flex-col border-r border-hairline bg-[#f6fafe] overflow-y-auto px-6 py-5">
     <div class="flex items-center justify-between border-b border-hairline pb-0">
       <div role="tablist" aria-label="Training log panels" class="flex items-center gap-3.5 overflow-x-auto">
-        <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap">
+        <button type="button" role="tab" id="tab-btn-plan" data-aside-tab="plan" aria-selected="true"
+          class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap">
           Workout Plan
         </button>
-        <button type="button" role="tab" id="tab-btn-grocery" data-aside-tab="grocery" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
+        <button type="button" role="tab" id="tab-btn-grocery" data-aside-tab="grocery" aria-selected="false"
+          class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
           Meal Plan
         </button>
-        <button type="button" role="tab" id="tab-btn-prs" data-aside-tab="prs" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
+        <button type="button" role="tab" id="tab-btn-prs" data-aside-tab="prs" aria-selected="false"
+          class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
           PRs <span id="pr-count-badge" class="figure text-[11px] text-ink-faint"></span>
         </button>
-        <button type="button" role="tab" id="tab-btn-saved" data-aside-tab="saved" aria-selected="false" class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
+        <button type="button" role="tab" id="tab-btn-saved" data-aside-tab="saved" aria-selected="false"
+          class="pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap">
           Saved <span id="saved-count-badge" class="figure text-[11px] text-ink-faint"></span>
         </button>
       </div>
-      <button type="button" id="aside-close-btn" class="lg:hidden pb-2 text-[13px] text-ink-soft hover:text-ink shrink-0 ml-2">
+      <button type="button" id="aside-close-btn"
+        class="lg:hidden pb-2 text-[13px] text-ink-soft hover:text-ink shrink-0 ml-2">
         Close
       </button>
     </div>
 
     <div id="panel-tab-plan" role="tabpanel" class="pt-4">
-      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Profile</p>
+      <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Profile
+      </p>
 
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Weight</span>
@@ -59,21 +69,26 @@
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Activity</span>
-        <span class="text-[14px] font-medium capitalize text-ink" data-plan="activity">{{ profile.activity_level.replace('_', ' ') }}</span>
+        <span class="text-[14px] font-medium capitalize text-ink" data-plan="activity">{{
+          profile.activity_level.replace('_', ' ') }}</span>
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
         <span class="text-[13px] text-ink-soft">Goal</span>
         <span class="inline-flex items-center gap-2">
           <span class="text-[14px] font-medium capitalize text-ink" data-plan="goal">{{ profile.goal }}</span>
-          <button type="button" id="change-workout-setup-btn" class="rounded-field border border-hairline-strong bg-white px-2 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
+          <button type="button" id="change-workout-setup-btn"
+            class="rounded-field border border-hairline-strong bg-white px-2 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
         </span>
       </div>
       <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
-        <span class="text-[13px] text-ink-soft">{% if profile.plan_mode == 'workout' %}Split{% else %}Target{% endif %}</span>
+        <span class="text-[13px] text-ink-soft">{% if profile.plan_mode == 'workout' %}Split{% else %}Target{% endif
+          %}</span>
         {% if profile.plan_mode == 'workout' %}
-        <span class="text-[14px] font-medium capitalize text-ink" data-plan="focus">{{ profile.split.replace('_', ' ') }}</span>
+        <span class="text-[14px] font-medium capitalize text-ink" data-plan="focus">{{ profile.split.replace('_', ' ')
+          }}</span>
         {% else %}
-        <span class="figure text-num-sm text-ink" data-plan="focus">{{ profile.target_kg }} kg / {{ profile.target_days }} d</span>
+        <span class="figure text-num-sm text-ink" data-plan="focus">{{ profile.target_kg }} kg / {{ profile.target_days
+          }} d</span>
         {% endif %}
       </div>
 
@@ -92,7 +107,8 @@
       </div>
 
       <div class="mt-6">
-        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Daily Targets</p>
+        <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold pb-2 border-b border-hairline">Daily
+          Targets</p>
 
         <div class="flex items-baseline justify-between py-2.5 border-b border-hairline">
           <span class="text-[13px] text-ink-soft">Calories</span>
@@ -133,7 +149,8 @@
       <div class="mt-5 pt-3 border-t border-hairline">
         <div class="flex items-baseline justify-between">
           <span class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Context Window</span>
-          <span id="ctx-readout" class="figure text-[11px] text-ink-faint">{{ ctx.used_tokens }} / {{ ctx.max_tokens }} tok · {{ ctx.message_count }}/{{ ctx.max_messages }}</span>
+          <span id="ctx-readout" class="figure text-[11px] text-ink-faint">{{ ctx.used_tokens }} / {{ ctx.max_tokens }}
+            tok · {{ ctx.message_count }}/{{ ctx.max_messages }}</span>
         </div>
         <div class="mt-2 h-0.5 w-full bg-hairline rounded-none overflow-hidden">
           <div id="ctx-bar" class="h-0.5 bg-accent" data-pct="{{ ctx_pct }}"></div>
@@ -141,7 +158,8 @@
       </div>
 
       <div class="mt-5 pt-3 border-t border-hairline flex flex-col gap-2">
-        <button type="button" id="plan-save-workout-btn" class="w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity">
+        <button type="button" id="plan-save-workout-btn"
+          class="w-full rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95 transition-opacity">
           Save workout plan
         </button>
         <p id="workout-save-status" class="hidden text-[12px]"></p>
@@ -149,14 +167,16 @@
     </div>
 
     <div id="panel-tab-saved" role="tabpanel" hidden class="hidden pt-4 flex-col gap-3">
-      <p class="text-[12px] text-ink-soft pb-2 border-b border-hairline">Your saved meal plans and workout plans are shown in the main view. They stay synced across sessions and feed Recipes Master.</p>
+      <p class="text-[12px] text-ink-soft pb-2 border-b border-hairline">Your saved meal plans and workout plans are
+        shown in the main view. They stay synced across sessions and feed Recipes Master.</p>
     </div>
 
     <div id="panel-tab-prs" role="tabpanel" hidden class="hidden pt-4 flex-col gap-4">
       <form id="pr-form" class="flex flex-col gap-2.5 pb-4 border-b border-hairline">
         <label class="flex flex-col gap-1">
           <span class="text-[12px] text-ink-soft">Exercise</span>
-          <input id="pr-exercise" list="pr-lift-presets" type="text" placeholder="Bench Press" required class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+          <input id="pr-exercise" list="pr-lift-presets" type="text" placeholder="Bench Press" required
+            class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
           <datalist id="pr-lift-presets">
             <option value="Bench Press"></option>
             <option value="Squat"></option>
@@ -170,18 +190,22 @@
         <div class="grid grid-cols-2 gap-2.5">
           <label class="flex flex-col gap-1">
             <span class="text-[12px] text-ink-soft">Weight (kg)</span>
-            <input id="pr-weight" type="number" min="1" max="500" step="0.5" placeholder="80" required class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 figure text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            <input id="pr-weight" type="number" min="1" max="500" step="0.5" placeholder="80" required
+              class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 figure text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-[12px] text-ink-soft">Reps</span>
-            <input id="pr-reps" type="number" min="1" max="50" step="1" value="5" required class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 figure text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
+            <input id="pr-reps" type="number" min="1" max="50" step="1" value="5" required
+              class="w-full rounded-field border border-hairline-strong bg-thread px-2.5 py-2 figure text-[14px] text-ink focus:border-accent focus:outline-none focus:ring-0">
           </label>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="submit" class="rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95">
+          <button type="submit"
+            class="rounded-field bg-accent text-white py-2 px-3 text-[13px] font-semibold hover:opacity-95">
             Log PR
           </button>
-          <button type="button" id="pr-review-btn" class="rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-medium">
+          <button type="button" id="pr-review-btn"
+            class="rounded-field border border-hairline-strong bg-thread text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-medium">
             Ask AI review
           </button>
         </div>
@@ -194,15 +218,18 @@
       <div class="pb-2 border-b border-hairline">
         <div class="flex items-center justify-between gap-2">
           <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Meal Plan</p>
-          <button type="button" id="change-meal-setup-btn" class="rounded-field border border-hairline-strong bg-white px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
+          <button type="button" id="change-meal-setup-btn"
+            class="rounded-field border border-hairline-strong bg-white px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:border-accent">Change</button>
         </div>
         <p id="meal-tab-summary" class="mt-1.5 text-[12px] font-medium text-ink figure">
           {{ profile.goal|capitalize }} · {{ profile.target_kg or 4 }} kg / {{ profile.target_days or 60 }} d
         </p>
-        <p class="mt-1 text-[12px] text-ink-soft">Agree on your daily meal plan with the Coach in chat, then click below to format and save it to your Saved tab &amp; Recipes Master.</p>
+        <p class="mt-1 text-[12px] text-ink-soft">Agree on your daily meal plan with the Coach in chat, then click below
+          to format and save it to your Saved tab &amp; Recipes Master.</p>
       </div>
 
-      <button type="button" id="grocery-generate-btn" class="w-full rounded-field bg-accent text-white py-2.5 px-3 text-[13px] font-semibold hover:opacity-95">
+      <button type="button" id="grocery-generate-btn"
+        class="w-full rounded-field bg-accent text-white py-2.5 px-3 text-[13px] font-semibold hover:opacity-95">
         Save meal plan
       </button>
 
@@ -211,14 +238,17 @@
   </aside>
 
   <div class="flex-1 flex flex-col min-w-0 bg-transparent">
-    <header class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
+    <header
+      class="flex-shrink-0 border-b border-hairline px-4 sm:px-6 h-14 lg:h-auto lg:py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <a href="/" class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft" title="Home">
+        <a href="/"
+          class="flex items-center justify-center w-8 h-8 rounded-field hover:bg-panel transition-colors flex-shrink-0 text-ink-soft"
+          title="Home">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div class="min-w-0">
           <h1 class="text-num-md text-ink flex items-center gap-1.5 truncate">
-            <span>GymHelper</span>
+            <a href="/" class="hover:opacity-80">GymHelper</a>
             {% if user.display_name and user.display_name != 'Guest' %}
             <span class="text-[13px] font-normal text-ink-soft">· {{ user.display_name }}</span>
             {% endif %}
@@ -231,7 +261,8 @@
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div class="flex lg:hidden flex-col items-end gap-1">
           <div class="flex items-baseline gap-2">
-            <span class="figure text-[13px] sm:text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }} kcal</span>
+            <span class="figure text-[13px] sm:text-num-md text-ink" data-plan="kcal-mobile">{{ plan.targets.kcal }}
+              kcal</span>
             <span class="hidden sm:inline figure text-[11px] text-ink-faint">
               <span data-plan="protein-mobile">{{ plan.targets.protein }}</span>P ·
               <span data-plan="carbs-mobile">{{ plan.targets.carbs }}</span>C ·
@@ -244,25 +275,30 @@
             <div class="bg-accent/15" data-plan-bar="fat"></div>
           </div>
         </div>
-        <button type="button" id="clear-chat-btn" class="shrink-0 rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
+        <button type="button" id="clear-chat-btn"
+          class="shrink-0 rounded-field border border-hairline-strong bg-thread px-2.5 py-1 text-[12px] text-ink-soft hover:text-ink hover:border-ink-faint">
           Clear chat
         </button>
-        <button type="button" id="aside-open-btn" class="lg:hidden shrink-0 rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
+        <button type="button" id="aside-open-btn"
+          class="lg:hidden shrink-0 rounded-field border border-hairline-strong bg-panel px-2.5 py-1 text-[12px] font-medium text-ink">
           Log
         </button>
       </div>
     </header>
 
-    <main id="chat-main-view" class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
+    <main id="chat-main-view"
+      class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 flex flex-col min-h-0 overflow-x-hidden">
       <div id="chat-messages" class="flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
         <article class="msg-coach" id="welcome-article">
           <div id="initial-thread-content" data-raw="{{ initial_state.workout_welcome }}" class="thread-content"></div>
         </article>
       </div>
 
-      <div id="chat-messages-meal" hidden class="hidden flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
+      <div id="chat-messages-meal" hidden
+        class="hidden flex-1 overflow-y-auto overflow-x-hidden space-y-6 py-6 pr-1 w-full">
         <article class="msg-coach" id="welcome-article-meal">
-          <div id="initial-thread-content-meal" data-raw="{{ initial_state.meal_welcome }}" class="thread-content"></div>
+          <div id="initial-thread-content-meal" data-raw="{{ initial_state.meal_welcome }}" class="thread-content">
+          </div>
         </article>
       </div>
 
@@ -272,38 +308,34 @@
       </div>
 
       <div class="flex-shrink-0 pt-1 pb-4 sm:pb-6 w-full">
-        <form id="chat-form" class="bg-thread border border-hairline-strong rounded-field px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 sm:gap-3 shadow-elevation lg:shadow-none focus-within:border-accent transition-colors min-h-[48px] w-full">
-          <input
-            id="user-input"
-            type="text"
-            placeholder="Ask GymHelper..."
-            autocomplete="off"
-            required
-            class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none text-[15px] text-ink placeholder:text-ink-faint min-w-0"
-          >
-          <button
-            type="submit"
-            id="send-btn"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-pill bg-accent text-white hover:opacity-95 transition-opacity flex-shrink-0"
-          >
+        <form id="chat-form"
+          class="bg-thread border border-hairline-strong rounded-field px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 sm:gap-3 shadow-elevation lg:shadow-none focus-within:border-accent transition-colors min-h-[48px] w-full">
+          <input id="user-input" type="text" placeholder="Ask GymHelper..." autocomplete="off" required
+            class="flex-1 bg-transparent border-0 ring-0 focus:ring-0 outline-none focus:outline-none text-[15px] text-ink placeholder:text-ink-faint min-w-0">
+          <button type="submit" id="send-btn"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-pill bg-accent text-white hover:opacity-95 transition-opacity flex-shrink-0">
             <span class="material-symbols-outlined text-[18px]">send</span>
           </button>
         </form>
       </div>
     </main>
 
-    <main id="saved-main-view" hidden class="hidden flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 py-8 flex-col gap-6 overflow-y-auto">
+    <main id="saved-main-view" hidden
+      class="hidden flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 py-8 flex-col gap-6 overflow-y-auto">
       <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
         <div>
           <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Saved Basket</p>
           <h2 class="mt-1 text-num-lg font-sans text-ink">Your Saved Plans</h2>
         </div>
 
-        <div role="tablist" aria-label="Saved plan type" class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
-          <button type="button" role="tab" id="saved-subtab-meal" data-saved-subtab="meal" aria-selected="true" class="rounded-pill bg-accent text-white px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
+        <div role="tablist" aria-label="Saved plan type"
+          class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center rounded-pill border border-hairline bg-panel p-1">
+          <button type="button" role="tab" id="saved-subtab-meal" data-saved-subtab="meal" aria-selected="true"
+            class="rounded-pill bg-accent text-white px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             Saved Meal Plans
           </button>
-          <button type="button" role="tab" id="saved-subtab-workout" data-saved-subtab="workout" aria-selected="false" class="rounded-pill text-ink-soft hover:text-ink px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
+          <button type="button" role="tab" id="saved-subtab-workout" data-saved-subtab="workout" aria-selected="false"
+            class="rounded-pill text-ink-soft hover:text-ink px-3 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all text-center">
             Saved Workout Plans
           </button>
         </div>
@@ -313,51 +345,67 @@
     </main>
   </div>
 
-  <div id="tab-setup-modal" hidden class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+  <div id="tab-setup-modal" hidden
+    class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-card border border-hairline bg-thread p-6 shadow-lg flex flex-col gap-5">
       <div class="flex items-start justify-between gap-3">
         <div>
           <p class="text-[11px] uppercase tracking-wider text-ink-faint font-semibold">Tab Setup</p>
           <h3 id="modal-title" class="mt-1 text-num-md text-ink">Set up your plan</h3>
         </div>
-        <button type="button" id="modal-close-btn" class="text-ink-faint hover:text-ink text-[18px] leading-none">×</button>
+        <button type="button" id="modal-close-btn"
+          class="text-ink-faint hover:text-ink text-[18px] leading-none">×</button>
       </div>
 
       <form id="modal-setup-form" class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
           <span class="text-[12px] font-medium text-ink-soft">Goal (Bulk or Cut)</span>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" data-modal-goal="bulk" class="m-goal-btn rounded-field border border-accent bg-accent-soft text-ink py-2 px-3 text-[13px] font-semibold">Bulk</button>
-            <button type="button" data-modal-goal="cut" class="m-goal-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-semibold">Cut</button>
+            <button type="button" data-modal-goal="bulk"
+              class="m-goal-btn rounded-field border border-accent bg-accent-soft text-ink py-2 px-3 text-[13px] font-semibold">Bulk</button>
+            <button type="button" data-modal-goal="cut"
+              class="m-goal-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2 px-3 text-[13px] font-semibold">Cut</button>
           </div>
         </div>
 
         <div id="modal-workout-fields" class="hidden flex-col gap-3">
-          <p class="text-[13px] text-ink-soft">Choose your workout split so your Workout Coach focuses strictly on your training:</p>
+          <p class="text-[13px] text-ink-soft">Choose your workout split so your Workout Coach focuses strictly on your
+            training:</p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <button type="button" data-modal-split="full_body" class="m-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold">Full Body</button>
-            <button type="button" data-modal-split="pull" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Pull</button>
-            <button type="button" data-modal-split="push" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Push</button>
-            <button type="button" data-modal-split="legs" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Legs</button>
-            <button type="button" data-modal-split="arms" class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Arms</button>
+            <button type="button" data-modal-split="full_body"
+              class="m-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold">Full
+              Body</button>
+            <button type="button" data-modal-split="pull"
+              class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Pull</button>
+            <button type="button" data-modal-split="push"
+              class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Push</button>
+            <button type="button" data-modal-split="legs"
+              class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Legs</button>
+            <button type="button" data-modal-split="arms"
+              class="m-split-btn rounded-field border border-hairline-strong bg-panel text-ink-soft hover:border-ink-faint py-2.5 px-3 text-[13px] font-semibold">Arms</button>
           </div>
         </div>
 
         <div id="modal-meal-fields" class="hidden flex-col gap-3">
-          <p class="text-[13px] text-ink-soft">Set your target weight change so your Gourmet Nutritionist calculates exact daily calories &amp; macros:</p>
+          <p class="text-[13px] text-ink-soft">Set your target weight change so your Gourmet Nutritionist calculates
+            exact daily calories &amp; macros:</p>
           <div class="grid grid-cols-2 gap-3 items-stretch">
             <label class="flex flex-col justify-between gap-1.5">
-              <span id="modal-kg-label" class="text-[12px] font-medium text-ink-soft">How much weight to gain (kg)?</span>
-              <input id="modal-target-kg" type="number" min="0.5" max="30" step="0.5" value="4" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
+              <span id="modal-kg-label" class="text-[12px] font-medium text-ink-soft">How much weight to gain
+                (kg)?</span>
+              <input id="modal-target-kg" type="number" min="0.5" max="30" step="0.5" value="4"
+                class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
             </label>
             <label class="flex flex-col justify-between gap-1.5">
               <span class="text-[12px] font-medium text-ink-soft">In how many days?</span>
-              <input id="modal-target-days" type="number" min="14" max="365" step="1" value="60" class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
+              <input id="modal-target-days" type="number" min="14" max="365" step="1" value="60"
+                class="w-full rounded-field border border-hairline-strong bg-panel px-3 py-2 figure text-[14px] text-ink focus:bg-thread focus:border-accent focus:outline-none focus:ring-0">
             </label>
           </div>
         </div>
 
-        <button type="submit" class="w-full rounded-field bg-accent text-white py-2.5 px-4 text-[14px] font-semibold hover:opacity-95">
+        <button type="submit"
+          class="w-full rounded-field bg-accent text-white py-2.5 px-4 text-[14px] font-semibold hover:opacity-95">
           Save &amp; Start Chat
         </button>
       </form>
@@ -372,7 +420,9 @@
   </template>
 
   <template id="tpl-user">
-    <article class="msg-user"><div class="msg-user-body"></div></article>
+    <article class="msg-user">
+      <div class="msg-user-body"></div>
+    </article>
   </template>
 
   <script id="profile-data" type="text/plain">{{ profile|tojson|safe }}</script>
@@ -446,7 +496,7 @@
           workout: sessionThreads.workout.slice(-40),
           meal: sessionThreads.meal.slice(-40)
         }));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const effectiveWorkoutHistory = (Array.isArray(serverInit.recent_messages) && serverInit.recent_messages.length)
@@ -457,7 +507,7 @@
       : sessionThreads.meal;
 
     const hasMealChatHistory = Array.isArray(effectiveMealHistory)
-      && effectiveMealHistory.some(function(m) { return m && m.role !== 'user'; });
+      && effectiveMealHistory.some(function (m) { return m && m.role !== 'user'; });
     let localGrocery = loadJSON(groceryStorageKey, { days: 7, purchased: {}, list: null, items: [] });
     let groceryState = {
       days: (serverInit.grocery_list && serverInit.grocery_list.days) || localGrocery.days || 7,
@@ -465,8 +515,8 @@
       list: hasMealChatHistory ? (serverInit.grocery_list || localGrocery.list || null) : null,
       items: hasMealChatHistory
         ? ((Array.isArray(serverInit.last_meal_items) && serverInit.last_meal_items.length)
-            ? serverInit.last_meal_items
-            : (localGrocery.items || []))
+          ? serverInit.last_meal_items
+          : (localGrocery.items || []))
         : []
     };
     let lastMealItems = Array.isArray(groceryState.items) ? groceryState.items : [];
@@ -503,7 +553,7 @@
       const savedTabProfs = JSON.parse(sessionStorage.getItem(sessionProfilesKey) || '{}') || {};
       tabProfiles.workout = savedTabProfs.workout ? Object.assign({}, savedTabProfs.workout, inbodyBase, { plan_mode: 'workout' }) : null;
       tabProfiles.meal = savedTabProfs.meal ? Object.assign({}, savedTabProfs.meal, inbodyBase, { plan_mode: 'diet' }) : null;
-    } catch (e) {}
+    } catch (e) { }
     if (clientProfile.plan_mode === 'workout') {
       tabProfiles.workout = Object.assign({}, clientProfile, inbodyBase, { plan_mode: 'workout' });
     } else if (clientProfile.plan_mode === 'diet') {
@@ -514,7 +564,7 @@
     function saveTabProfiles() {
       try {
         sessionStorage.setItem(sessionProfilesKey, JSON.stringify(tabProfiles));
-      } catch (e) {}
+      } catch (e) { }
     }
     saveTabProfiles();
     let sessionConfigured = {};
@@ -529,7 +579,7 @@
           workout: configuredWorkout,
           meal: configuredMeal
         }));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     let activeAsideTab = 'plan';
@@ -572,7 +622,7 @@
     }
 
     function syncModalGoalButtons() {
-      document.querySelectorAll('.m-goal-btn').forEach(function(btn) {
+      document.querySelectorAll('.m-goal-btn').forEach(function (btn) {
         const active = btn.getAttribute('data-modal-goal') === modalGoalChoice;
         btn.className = active
           ? 'm-goal-btn rounded-field border border-accent bg-accent-soft text-ink py-2 px-3 text-[13px] font-semibold'
@@ -596,7 +646,7 @@
         modalWorkoutFields.classList.add('flex');
         modalMealFields.classList.add('hidden');
         modalMealFields.classList.remove('flex');
-        document.querySelectorAll('.m-split-btn').forEach(function(btn) {
+        document.querySelectorAll('.m-split-btn').forEach(function (btn) {
           const active = btn.getAttribute('data-modal-split') === modalSplitChoice;
           btn.className = active
             ? 'm-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold'
@@ -617,8 +667,8 @@
       tabSetupModal.classList.remove('hidden');
     }
 
-    document.querySelectorAll('.m-goal-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('.m-goal-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         modalGoalChoice = btn.getAttribute('data-modal-goal') || 'bulk';
         syncModalGoalButtons();
       });
@@ -630,10 +680,10 @@
       tabSetupModal.classList.add('hidden');
     }
 
-    document.querySelectorAll('.m-split-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('.m-split-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         modalSplitChoice = btn.getAttribute('data-modal-split');
-        document.querySelectorAll('.m-split-btn').forEach(function(b) {
+        document.querySelectorAll('.m-split-btn').forEach(function (b) {
           const active = b.getAttribute('data-modal-split') === modalSplitChoice;
           b.className = active
             ? 'm-split-btn rounded-field border border-accent bg-accent-soft text-ink py-2.5 px-3 text-[13px] font-semibold'
@@ -648,7 +698,7 @@
 
     function syncMealTabSummary() {
       if (!mealTabSummaryEl || !tabProfiles.meal) return;
-      const g = String(tabProfiles.meal.goal || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
+      const g = String(tabProfiles.meal.goal || 'bulk').replace(/^\w/, function (c) { return c.toUpperCase(); });
       const kg = tabProfiles.meal.target_kg || 4;
       const days = tabProfiles.meal.target_days || 60;
       mealTabSummaryEl.textContent = g + ' · ' + kg + ' kg / ' + days + ' d';
@@ -656,22 +706,22 @@
     syncMealTabSummary();
 
     if (changeWorkoutSetupBtn) {
-      changeWorkoutSetupBtn.addEventListener('click', function() {
+      changeWorkoutSetupBtn.addEventListener('click', function () {
         openSetupModal('workout');
       });
     }
     if (changeMealSetupBtn) {
-      changeMealSetupBtn.addEventListener('click', function() {
+      changeMealSetupBtn.addEventListener('click', function () {
         openSetupModal('meal');
       });
     }
 
     document.getElementById('modal-close-btn').addEventListener('click', closeSetupModal);
-    document.getElementById('modal-setup-form').addEventListener('submit', async function(e) {
+    document.getElementById('modal-setup-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const displayName = (serverInit.user && serverInit.user.display_name) || 'Guest';
       const greeting = displayName !== 'Guest' ? ('Hey ' + displayName + '!') : 'Hey there!';
-      const goalCap = String(modalGoalChoice || 'bulk').replace(/^\w/, function(c) { return c.toUpperCase(); });
+      const goalCap = String(modalGoalChoice || 'bulk').replace(/^\w/, function (c) { return c.toUpperCase(); });
       const bmiVal = clientProfile.bmi || (clientProfile.height ? (Number(clientProfile.weight) / Math.pow(Number(clientProfile.height) / 100, 2)).toFixed(1) : '');
       const statsLine = '- **Current Stats:** ' + clientProfile.weight + ' kg · ' + clientProfile.height + ' cm · ' + clientProfile.age + ' years old (BMI ' + bmiVal + ')';
 
@@ -684,7 +734,7 @@
         clientProfile = Object.assign({}, tabProfiles.workout);
         configuredWorkout = true;
         if (initialContent) {
-          const splitTitle = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+          const splitTitle = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
           const raw = greeting + ' I am GymHelper, your personal workout coach. I have your profile loaded and ready:\n\n'
             + statsLine + '\n'
             + '- **Primary Goal:** ' + goalCap + '\n'
@@ -718,7 +768,7 @@
       saveSessionConfigured();
       syncMealTabSummary();
       if (modalMode === 'workout' && sessionThreads.workout.length > 0) {
-        const splitNice = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        const splitNice = modalSplitChoice.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
         addMessage('coach', 'Updated your workout setup to **' + goalCap + '** · **' + splitNice + ' Split**. What would you like to adjust next?', [], messagesBox, true);
       } else if (modalMode !== 'workout' && sessionThreads.meal.length > 0) {
         addMessage('coach', 'Updated your meal setup to **' + goalCap + '** · **' + clientProfile.target_kg + ' kg in ' + clientProfile.target_days + ' days**. Tell me what meal plan you want!', [], messagesBoxMeal, true);
@@ -733,20 +783,20 @@
           const previewData = await res.json();
           renderPlan(previewData, clientProfile);
         }
-      } catch (err) {}
+      } catch (err) { }
       closeSetupModal();
     });
 
     function switchAsideTab(tabName, skipModal) {
       activeAsideTab = tabName || 'plan';
-      document.querySelectorAll('[data-aside-tab]').forEach(function(btn) {
+      document.querySelectorAll('[data-aside-tab]').forEach(function (btn) {
         const active = btn.getAttribute('data-aside-tab') === tabName;
         btn.setAttribute('aria-selected', String(active));
         btn.className = active
           ? 'pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-accent text-ink whitespace-nowrap'
           : 'pb-2.5 text-[12px] sm:text-[13px] font-semibold border-b-2 border-transparent text-ink-faint hover:text-ink whitespace-nowrap';
       });
-      ['plan', 'grocery', 'prs', 'saved'].forEach(function(name) {
+      ['plan', 'grocery', 'prs', 'saved'].forEach(function (name) {
         const panel = document.getElementById('panel-tab-' + name);
         if (!panel) return;
         const active = name === tabName;
@@ -769,9 +819,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(clientProfile)
-        }).then(function(r) { return r.ok ? r.json() : null; })
-          .then(function(p) { if (p) renderPlan(p, clientProfile); })
-          .catch(function() {});
+        }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (p) { if (p) renderPlan(p, clientProfile); })
+          .catch(function () { });
       }
       if (chatMainView && savedMainView) {
         chatMainView.hidden = isSaved;
@@ -806,7 +856,7 @@
 
     function switchSavedSubtab(subtab) {
       activeSavedSubtab = subtab === 'workout' ? 'workout' : 'meal';
-      document.querySelectorAll('[data-saved-subtab]').forEach(function(btn) {
+      document.querySelectorAll('[data-saved-subtab]').forEach(function (btn) {
         const active = btn.getAttribute('data-saved-subtab') === activeSavedSubtab;
         btn.setAttribute('aria-selected', String(active));
         btn.className = active
@@ -816,26 +866,26 @@
       renderSavedPlans(savedPlans);
     }
 
-    document.querySelectorAll('[data-saved-subtab]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('[data-saved-subtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         switchSavedSubtab(btn.getAttribute('data-saved-subtab'));
       });
     });
 
-    document.querySelectorAll('[data-aside-tab]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('[data-aside-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         switchAsideTab(btn.getAttribute('data-aside-tab'));
       });
     });
 
     if (asideOpenBtn && logAside) {
-      asideOpenBtn.addEventListener('click', function() {
+      asideOpenBtn.addEventListener('click', function () {
         logAside.classList.remove('hidden');
         logAside.classList.add('flex');
       });
     }
     if (asideCloseBtn && logAside) {
-      asideCloseBtn.addEventListener('click', function() {
+      asideCloseBtn.addEventListener('click', function () {
         logAside.classList.add('hidden');
         logAside.classList.remove('flex');
       });
@@ -847,11 +897,11 @@
     }
 
     function stackMealTables(root) {
-      root.querySelectorAll('table').forEach(function(table) {
+      root.querySelectorAll('table').forEach(function (table) {
         const list = document.createElement('div');
         list.className = 'meal-list';
-        table.querySelectorAll('tbody tr').forEach(function(tr) {
-          const cells = Array.prototype.map.call(tr.querySelectorAll('td'), function(td) {
+        table.querySelectorAll('tbody tr').forEach(function (tr) {
+          const cells = Array.prototype.map.call(tr.querySelectorAll('td'), function (td) {
             return td.textContent.trim();
           });
           const row = document.createElement('div');
@@ -882,7 +932,7 @@
     }
 
     function setPlanText(key, value) {
-      document.querySelectorAll('[data-plan="' + key + '"]').forEach(function(el) {
+      document.querySelectorAll('[data-plan="' + key + '"]').forEach(function (el) {
         el.textContent = value;
       });
     }
@@ -904,7 +954,7 @@
         setPlanText('bmi', profile.bmi);
         const clamped = Math.min(35, Math.max(18, Number(profile.bmi) || 18));
         const pct = ((clamped - 18) / 17 * 100).toFixed(1);
-        document.querySelectorAll('[data-plan="bmi-marker"]').forEach(function(el) {
+        document.querySelectorAll('[data-plan="bmi-marker"]').forEach(function (el) {
           el.style.left = pct + '%';
         });
       }
@@ -923,15 +973,15 @@
       setPlanText('fat-mobile', t.fat);
 
       if (plan.macro_pct) {
-        ['protein', 'carbs', 'fat'].forEach(function(macro) {
-          document.querySelectorAll('[data-plan-bar="' + macro + '"]').forEach(function(bar) {
+        ['protein', 'carbs', 'fat'].forEach(function (macro) {
+          document.querySelectorAll('[data-plan-bar="' + macro + '"]').forEach(function (bar) {
             bar.style.width = (plan.macro_pct[macro] || 0) + '%';
           });
         });
       }
 
       if (plan.safety) {
-        document.querySelectorAll('[data-plan="safety"]').forEach(function(el) {
+        document.querySelectorAll('[data-plan="safety"]').forEach(function (el) {
           if (!plan.safety.safe && plan.safety.problems && plan.safety.problems.length) {
             el.textContent = plan.safety.problems[0];
             el.className = 'text-[13px] text-warn';
@@ -950,7 +1000,7 @@
       if (!savedMainListEl) return;
       savedMainListEl.textContent = '';
 
-      const filtered = savedPlans.filter(function(item) {
+      const filtered = savedPlans.filter(function (item) {
         if (activeSavedSubtab === 'meal') return item.plan_type === 'meal';
         return item.plan_type !== 'meal';
       });
@@ -965,7 +1015,7 @@
         return;
       }
 
-      filtered.forEach(function(item) {
+      filtered.forEach(function (item) {
         const row = document.createElement('div');
         row.className = 'rounded-card border border-hairline bg-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
 
@@ -1012,13 +1062,13 @@
         delBtn.className = 'rounded-field border border-hairline-strong bg-thread px-2.5 py-2 text-[12px] text-ink-faint hover:text-warn';
         delBtn.textContent = '×';
         delBtn.title = 'Delete saved plan';
-        delBtn.addEventListener('click', async function() {
+        delBtn.addEventListener('click', async function () {
           try {
             const res = await fetch('/api/plans/' + item.id, { method: 'DELETE' });
             if (!res.ok) return;
             const data = await res.json();
             renderSavedPlans(data.plans || []);
-          } catch (e) {}
+          } catch (e) { }
         });
 
         right.append(viewLink, delBtn);
@@ -1061,7 +1111,7 @@
         }
         if (btn) {
           btn.textContent = wasEdit ? 'Updated ✓' : 'Saved ✓';
-          setTimeout(function() {
+          setTimeout(function () {
             syncPlanActionButtons();
           }, 1500);
         }
@@ -1108,7 +1158,7 @@
         below_best: 'LOGGED'
       };
 
-      lifts.forEach(function(lift) {
+      lifts.forEach(function (lift) {
         const card = document.createElement('div');
         card.className = 'py-3 border-b border-hairline flex flex-col gap-1';
 
@@ -1133,7 +1183,7 @@
         delBtn.className = 'text-[12px] text-ink-faint hover:text-warn';
         delBtn.textContent = '×';
         delBtn.title = 'Remove latest entry';
-        delBtn.addEventListener('click', function() {
+        delBtn.addEventListener('click', function () {
           const targetKey = lift.exercise.toLowerCase();
           for (let i = prRecords.length - 1; i >= 0; i--) {
             if (String(prRecords[i].exercise || '').trim().toLowerCase() === targetKey) {
@@ -1173,13 +1223,13 @@
       });
     }
 
-    function renderGroceryList() {}
+    function renderGroceryList() { }
 
     async function saveGeneratedMealPlanFromGrocery(grocery) {
       if (!grocery || !Array.isArray(grocery.categories) || !grocery.categories.length) return;
       const lines = [];
-      grocery.categories.forEach(function(cat) {
-        const names = (cat.items || []).map(function(i) { return i.name + ' (' + i.display_qty + ')'; });
+      grocery.categories.forEach(function (cat) {
+        const names = (cat.items || []).map(function (i) { return i.name + ' (' + i.display_qty + ')'; });
         if (names.length) lines.push(cat.name + ': ' + names.join(', '));
       });
       if (!lines.length) return;
@@ -1210,7 +1260,7 @@
               : 'Saved to Saved tab & Recipes Master ✓';
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     async function rebuildGroceryFromMealItems(days) {
@@ -1228,10 +1278,10 @@
         groceryState.items = lastMealItems;
         saveJSON(groceryStorageKey, groceryState);
         await saveGeneratedMealPlanFromGrocery(grocery);
-      } catch (e) {}
+      } catch (e) { }
     }
 
-    document.getElementById('pr-form').addEventListener('submit', function(e) {
+    document.getElementById('pr-form').addEventListener('submit', function (e) {
       e.preventDefault();
       const exInput = document.getElementById('pr-exercise');
       const wtInput = document.getElementById('pr-weight');
@@ -1252,12 +1302,12 @@
       refreshPRs();
     });
 
-    document.getElementById('pr-review-btn').addEventListener('click', function() {
+    document.getElementById('pr-review-btn').addEventListener('click', function () {
       userInput.value = 'Review my personal records for progress, plateaus, and next-step progressions.';
       chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
     });
 
-    document.getElementById('grocery-generate-btn').addEventListener('click', function() {
+    document.getElementById('grocery-generate-btn').addEventListener('click', function () {
       if (!lastMealReplyText) {
         if (mealSaveStatusEl) {
           mealSaveStatusEl.className = 'text-[12px] text-warn font-medium';
@@ -1276,7 +1326,7 @@
       }
     });
 
-    document.getElementById('clear-chat-btn').addEventListener('click', async function() {
+    document.getElementById('clear-chat-btn').addEventListener('click', async function () {
       try {
         const res = await fetch('/api/chat/clear', {
           method: 'POST',
@@ -1321,7 +1371,7 @@
           if (data.context) renderContext(data.context);
           openSetupModal('workout');
         }
-      } catch (e) {}
+      } catch (e) { }
     });
 
     if (initialContent) {
@@ -1340,7 +1390,7 @@
 
     const planSaveWorkoutBtn = document.getElementById('plan-save-workout-btn');
     if (planSaveWorkoutBtn) {
-      planSaveWorkoutBtn.addEventListener('click', function() {
+      planSaveWorkoutBtn.addEventListener('click', function () {
         if (!lastCoachReplyText) {
           if (workoutSaveStatusEl) {
             workoutSaveStatusEl.className = 'text-[12px] text-warn font-medium';
@@ -1388,10 +1438,10 @@
         if (Array.isArray(trace) && trace.length > 0 && statusEl) {
           statusEl.textContent = trace.join(' · ');
           statusEl.hidden = false;
-          setTimeout(function() {
+          setTimeout(function () {
             statusEl.style.opacity = '0';
           }, 2500);
-          setTimeout(function() {
+          setTimeout(function () {
             statusEl.remove();
           }, 3000);
         }
@@ -1416,19 +1466,19 @@
 
     if (Array.isArray(effectiveWorkoutHistory)) {
       sessionThreads.workout = effectiveWorkoutHistory.slice();
-      effectiveWorkoutHistory.forEach(function(msg) {
+      effectiveWorkoutHistory.forEach(function (msg) {
         addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBox, false);
       });
     }
     if (Array.isArray(effectiveMealHistory)) {
       sessionThreads.meal = effectiveMealHistory.slice();
-      effectiveMealHistory.forEach(function(msg) {
+      effectiveMealHistory.forEach(function (msg) {
         addMessage(msg.role === 'user' ? 'user' : 'coach', msg.content, [], messagesBoxMeal, false);
       });
     }
     saveSessionThreads();
 
-    chatForm.addEventListener('submit', async function(e) {
+    chatForm.addEventListener('submit', async function (e) {
       e.preventDefault();
 
       const messageText = userInput.value.trim();
@@ -1521,7 +1571,7 @@
     const requestedEditId = urlParamsObj.get('edit_plan_id');
     let editingPlan = serverInit.editing_plan || null;
     if (!editingPlan && requestedEditId) {
-      editingPlan = savedPlans.find(function(p) { return String(p.id) === String(requestedEditId); }) || null;
+      editingPlan = savedPlans.find(function (p) { return String(p.id) === String(requestedEditId); }) || null;
       if (!editingPlan) {
         const fb = loadJSON('gymhelper_editing_plan_fallback', null);
         if (fb && String(fb.id) === String(requestedEditId)) editingPlan = fb;
@@ -1577,4 +1627,5 @@
     }
   </script>
 </body>
+
 </html>

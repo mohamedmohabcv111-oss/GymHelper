@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymHelper — AI strength and nutrition coach</title>
+<meta name="description" content="GymHelper is an AI strength and nutrition coach. It calculates your targets, builds your split and checks every meal plan before you train.">
+<meta name="theme-color" content="#FAF8F5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var back = false;
+  try {
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    back = nav ? nav.type === 'back_forward' : !!(performance.navigation && performance.navigation.type === 2);
+  } catch (e) {}
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (back || reduce) d.classList.add('is-done');
+  /* Safety net: if script.js never runs, show the finished page. */
+  setTimeout(function () { if (!window.__ghIntro) d.classList.remove('js'); }, 4000);
+})();
+</script>
+</head>
+<body>
+
+<div class="hero" id="hero">
+  <div class="frame-shadow" aria-hidden="true"></div>
+  <!-- hero frame: small tilted card that scales to the viewport -->
+  <div class="frame" id="frame"
+       data-hero="{{ url_for('static', filename='assets/hero.jpg') }}"
+       data-hero-small="{{ url_for('static', filename='assets/hero-640.jpg') }}"
+       data-hero-alt="3D render of a cream ceramic kettlebell with a deep teal handle on a pale blue coaching disc, beside a stack of steel weight plates">
+    <noscript>
+      <img class="frame__img"
+           src="{{ url_for('static', filename='assets/hero.jpg') }}"
+           srcset="{{ url_for('static', filename='assets/hero-640.jpg') }} 640w, {{ url_for('static', filename='assets/hero.jpg') }} 1392w"
+           sizes="100vw" width="1392" height="752" decoding="async"
+           alt="3D render of a cream ceramic kettlebell with a deep teal handle on a pale blue coaching disc, beside a stack of steel weight plates">
+    </noscript>
+  </div>
+  <div class="hero__scrim" aria-hidden="true"></div>
+
+  <!-- meta band that settles into the header -->
+  <header class="site-header" id="siteHeader">
+    <div class="header__inner" id="headerInner">
+      <span class="meta-item brand" id="brand">GymHelper</span>
+      <span class="meta-item meta-center" id="metaCenter">AI strength and nutrition coach</span>
+      <span class="meta-item meta-status" id="metaStatus" aria-hidden="true">
+        <span class="spinner"></span>
+        <span id="statusText">Calibrating</span>
+      </span>
+      <nav class="header__nav" id="nav" aria-label="Main">
+        <a class="nav__link" href="#features">Features</a>
+        <a class="nav__link nav__link--sm" href="#how">How it works</a>
+        <a class="nav__link" href="#coach">Coach</a>
+        <a class="btn" href="{{ url_for('setup') }}">Start Coaching</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- headline: three masked lines, wiped upward -->
+  <h1 class="hl" id="hl">
+    <span class="hl__line"><span>Lift with real numbers</span></span>
+    <span class="hl__line"><span>Eat for your macros</span></span>
+    <span class="hl__line"><span>Coached by GymHelper</span></span>
+  </h1>
+
+  <a class="cue" id="cue" href="#features">
+    <span class="cue__bar" aria-hidden="true"></span>Scroll
+  </a>
+</div>
+
+<main class="page">
+
+  <section class="section" id="features">
+    <p class="section__eyebrow">Features</p>
+    <h2 class="section__title">Numbers first. Then the plan.</h2>
+    <p class="section__body">GymHelper calculates your energy needs, then your coach builds a plan around them and checks it before you see it.</p>
+    <div class="grid">
+      <article class="card">
+        <span class="card__num">01</span>
+        <h3>Calculated targets</h3>
+        <p>Mifflin-St Jeor BMR, activity-adjusted TDEE, daily calories and protein, carbs and fat. Computed by tools, not guessed.</p>
+      </article>
+      <article class="card">
+        <span class="card__num">02</span>
+        <h3>An agentic coach</h3>
+        <p>The coach checks your goal is safe, validates each meal plan against your targets and shows every tool it used.</p>
+      </article>
+      <article class="card">
+        <span class="card__num">03</span>
+        <h3>Grounded answers</h3>
+        <p>Questions about form, nutrition and recovery search GymHelper's own reference notes and name the source.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <p class="section__eyebrow">How it works</p>
+    <h2 class="section__title">Three steps to your first plan.</h2>
+    <ol class="steps">
+      <li><span class="steps__num">01</span><span>Enter your weight, height, age and activity level.</span></li>
+      <li><span class="steps__num">02</span><span>Choose bulk or cut, then a workout split or a diet target.</span></li>
+      <li><span class="steps__num">03</span><span>Get a checked plan, log lifts and adjust as your body changes.</span></li>
+    </ol>
+  </section>
+
+  <section class="section section--cta" id="coach">
+    <p class="section__eyebrow">Coach</p>
+    <h2 class="section__title">Ready to train with numbers?</h2>
+    <p class="section__body">Set up your profile in about a minute. The coach handles the math and the checks.</p>
+    <div class="actions">
+      <a class="btn btn--lg" href="{{ url_for('setup') }}">Start Coaching</a>
+      <a class="btn btn--ghost" href="{{ url_for('chat') }}">Open the coach</a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>GymHelper</span>
+    <span>AI strength and nutrition coach</span>
+  </footer>
+
+</main>
+
+<script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</body>
+</html>

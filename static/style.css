@@ -1,0 +1,751 @@
+/* GymHelper — landing page + hero entrance
+   The default CSS is the finished layout, so with JavaScript off the page
+   already shows the final hero with all text visible. The .js class (set in
+   <head>) switches on the entrance starting state; script.js plays it once. */
+
+:root {
+  /* GymHelper palette and type (static/js/tailwind-config.js) */
+  --panel: #FAF8F5;
+  --thread: #FFFFFF;
+  --canvas-soft: #EFECE6;
+  --ink: #171C20;
+  --ink-soft: #3E484F;
+  --ink-faint: #6E7980;
+  --accent: #00668A;
+  --accent-deep: #005574;
+  --accent-soft: #C4E7FF;
+  --hairline: #E3E1DC;
+  --hairline-strong: #CFCBC3;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Red Hat Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --pad: 44px;
+  --header-top: 26px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --band-dy: 0px;
+  --center-dx: 0px;
+  --frame-h: 288px;
+  --frame-start: 0.3194;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- hero shell ---------- */
+
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 540px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+/* ---------- hero frame ---------- */
+
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--canvas-soft);
+  pointer-events: none;
+}
+
+.frame__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* Text scrim sits on its own layer above the frame, so the card repaint
+   during expansion never redraws this gradient. */
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 88% at 0% 100%,
+      rgba(250, 248, 245, 0.92) 0%,
+      rgba(250, 248, 245, 0.58) 42%,
+      rgba(250, 248, 245, 0) 76%);
+}
+
+.js .hero__scrim {
+  opacity: 0;
+  transition: opacity 600ms ease;
+  will-change: opacity;
+}
+
+.js.is-full .hero__scrim { opacity: 1; }
+
+.js.is-slow .hero__scrim,
+.js.is-done .hero__scrim {
+  opacity: 1;
+  transition: none;
+}
+
+/* Card shadow lives on its own layer, so the soft blur is never repainted
+   while the card moves. It fades out while the card sits still, before the
+   expansion starts, and is removed while the card grows. */
+.frame-shadow { display: none; }
+
+.js .frame-shadow {
+  display: block;
+  position: absolute;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 460px;
+  height: var(--frame-h, 288px);
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: 0 30px 70px rgba(23, 28, 32, 0.2);
+  transform: translate(-50%, calc(-50% + 100vh)) rotate(-6deg);
+  transform-origin: 50% 50%;
+  transition: transform 750ms var(--ease), opacity 450ms ease;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* The frame is laid out at the full viewport size and scaled down to a 460px
+   card with a transform. The content is therefore rasterised once at its
+   final size, and the whole entrance only changes transform and opacity, so
+   no frame needs a full repaint while the card moves or grows.
+   The radius is fixed at 24px in layout pixels: it looks like 7.7px on the
+   small card and ends at exactly 24px on the full page, and it never animates. */
+.js .frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 24px;
+  opacity: 1;
+  overflow: hidden;
+  background: var(--canvas-soft);
+  transform: translate3d(0, 100vh, 0) rotate(-6deg) scale(var(--frame-start, 0.3194));
+  transform-origin: 50% 50%;
+  transition: transform 750ms var(--ease);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Slide up from the bottom edge to the center, then stop. */
+.js.is-frame .frame {
+  transform: translate3d(0, 0, 0) rotate(-6deg) scale(var(--frame-start, 0.3194));
+}
+
+.js.is-frame .frame-shadow {
+  transform: translate(-50%, -50%) rotate(-6deg) scale(1);
+}
+
+/* Hero image is painted from the start at opacity 0.002 (below what the eye
+   can see), so the layer is decoded, rasterised and uploaded while the page
+   is still blank. The reveal is then a pure opacity fade with no hitch.
+   Inside the small card only a zoomed part of the scene shows; when the card
+   expands, the image zooms back out and the full scene is revealed. */
+.js .frame__img {
+  opacity: 0.002;
+  transform: scale(2.2);
+  transform-origin: 50% 50%;
+  transition: opacity 420ms ease, transform 900ms var(--ease);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.js.is-reveal .frame__img { opacity: 1; }
+
+/* Shadow leaves while the card sits still, so it is gone before the growth. */
+.js.is-reveal .frame-shadow { opacity: 0; }
+
+/* Expand to fill the viewport, tilt eases to 0, corners stay rounded.
+   Card and image move with the same 900ms ease-out curve, and only transform
+   and opacity change, so every frame stays on the compositor. */
+.js.is-full .frame {
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  transition: transform 900ms var(--ease);
+}
+
+.js.is-full .frame-shadow { display: none; }
+
+.js.is-full .frame__img { transform: scale(1); }
+
+/* Slow connection: text is already on screen, so the hero fades in at full size. */
+.js.is-slow .frame { opacity: 0; }
+.js.is-slow .frame-shadow { display: none; }
+
+.js.is-slow .frame__img,
+.js.is-done .frame__img {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.js.is-slow.is-frame .frame {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  transition: opacity 600ms ease;
+}
+
+/* ---------- header / meta band ---------- */
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: var(--header-top) var(--pad) 0;
+  pointer-events: none;
+}
+
+.header__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 34px;
+}
+
+.meta-item {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.brand { font-weight: 600; letter-spacing: 0.14em; }
+.meta-center { color: var(--ink-soft); }
+
+/* Loading status only exists while the entrance runs. */
+.meta-status {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--hairline-strong);
+  border-top-color: var(--accent);
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.header__nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  pointer-events: auto;
+}
+
+.nav__link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.nav__link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 9px 16px;
+  white-space: nowrap;
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.btn:hover {
+  background: var(--accent-deep);
+  transform: translateY(-1px);
+}
+
+/* Entrance starting state: labels sit in the middle band, nav is hidden. */
+.js .brand,
+.js .meta-center {
+  opacity: 0;
+  transition: opacity 1000ms ease, transform 1000ms ease;
+  will-change: transform, opacity;
+}
+
+.js .brand { transform: translate3d(0, var(--band-dy, 0px), 0); }
+
+.js .meta-center {
+  transform: translate3d(var(--center-dx, 0px), var(--band-dy, 0px), 0);
+}
+
+.js .meta-status {
+  display: inline-flex;
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 34px;
+  opacity: 0;
+  transform: translate3d(0, var(--band-dy, 0px), 0);
+  transition: opacity 1000ms ease, transform 1000ms ease, visibility 0s linear 300ms;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.js .header__nav {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1000ms ease, visibility 0s linear 1000ms;
+  will-change: opacity;
+}
+
+/* Brand and status fade in across the middle band, 1s ease.
+   The centre line stays hidden until the header settles, so it never
+   crosses the hero card while the card is centered. */
+.js.is-band .brand { opacity: 1; }
+
+.js.is-band .meta-status {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1000ms ease, transform 1000ms ease, visibility 0s;
+}
+
+/* Header settles into one row: labels slide top-left, nav + CTA fade in right. */
+.js.is-settled .brand,
+.js.is-settled .meta-center { transform: translate3d(0, 0, 0); }
+
+.js.is-settled .meta-center { opacity: 1; }
+
+.js.is-settled .meta-status {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
+
+.js.is-settled .header__nav {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 1000ms ease, visibility 0s;
+}
+
+/* ---------- headline ---------- */
+
+.hl {
+  position: absolute;
+  left: var(--pad);
+  bottom: 76px;
+  z-index: 3;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(2.35rem, 4.9vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.hl__line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
+}
+
+.hl__line > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.js .hl__line > span {
+  transform: translateY(112%);
+  transition: transform 900ms var(--ease);
+  will-change: transform;
+}
+
+.js.is-copy .hl__line > span { transform: translateY(0); }
+.js.is-copy .hl__line:nth-child(2) > span { transition-delay: 80ms; }
+.js.is-copy .hl__line:nth-child(3) > span { transition-delay: 160ms; }
+
+/* ---------- scroll cue ---------- */
+
+.cue {
+  position: absolute;
+  left: var(--pad);
+  bottom: 32px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.cue__bar {
+  display: block;
+  width: 1px;
+  height: 22px;
+  background: var(--ink);
+  transform-origin: top;
+  animation: cue 2200ms ease-in-out infinite;
+}
+
+@keyframes cue {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.js .cue {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.js.is-cue .cue { opacity: 1; }
+
+/* ---------- final state: reduced motion, no entrance, back navigation ---------- */
+
+.js.is-done .frame {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  transition: none;
+}
+
+.js.is-done .frame-shadow { display: none; }
+
+.js.is-done .brand,
+.js.is-done .meta-center {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: none;
+}
+
+.js.is-done .meta-status {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+.js.is-done .header__nav {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+}
+
+.js.is-done .hl__line > span {
+  transform: none;
+  transition: none;
+}
+
+.js.is-done .cue {
+  opacity: 1;
+  transition: none;
+}
+
+/* ---------- page below the hero ---------- */
+
+.page {
+  position: relative;
+  z-index: 2;
+  background: var(--panel);
+}
+
+.section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 104px var(--pad) 0;
+  scroll-margin-top: 84px;
+}
+
+.section__eyebrow {
+  margin: 0 0 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.section__title {
+  margin: 0 0 20px;
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  max-width: 16em;
+}
+
+.section__body {
+  margin: 0;
+  max-width: 36em;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  margin-top: 44px;
+}
+
+.card {
+  background: var(--thread);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.card__num {
+  display: block;
+  margin-bottom: 30px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--ink-soft);
+}
+
+.steps {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+  max-width: 42em;
+}
+
+.steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.steps li:last-child { border-bottom: 1px solid var(--hairline); }
+
+.steps__num {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.section--cta { padding-bottom: 8px; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.btn--lg {
+  padding: 13px 26px;
+  font-size: 15px;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+}
+
+.btn--ghost:hover {
+  background: var(--thread);
+  border-color: var(--ink-faint);
+  transform: none;
+}
+
+.footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 88px var(--pad) 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------- below 768px: no tilt, no scale-up ---------- */
+
+@media (max-width: 767px) {
+  :root {
+    --pad: 20px;
+    --header-top: 18px;
+  }
+
+  .js .frame-shadow,
+  .js.is-frame .frame-shadow,
+  .js.is-full .frame-shadow { display: none; }
+
+  .js .frame,
+  .js.is-frame .frame,
+  .js.is-full .frame,
+  .js.is-slow.is-frame .frame,
+  .js.is-done .frame {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    border-radius: 0;
+    transition: opacity 420ms ease;
+    opacity: 0;
+  }
+
+  .js.is-frame .frame,
+  .js.is-slow.is-frame .frame,
+  .js.is-done .frame { opacity: 1; }
+
+  /* Mobile starts at full width: no zoom crop, the image just fades in. */
+  .js .frame__img {
+    transform: none;
+    transition: opacity 420ms ease;
+  }
+
+  .js .meta-status {
+    height: 30px;
+    font-size: 10px;
+  }
+
+  .header__inner {
+    gap: 12px;
+    min-height: 30px;
+  }
+
+  .header__nav { gap: 14px; }
+
+  .nav__link { font-size: 12px; padding: 5px 0; }
+  .nav__link--sm { display: none; }
+
+  .btn {
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+
+  .hl {
+    bottom: 88px;
+    font-size: clamp(1.85rem, 7.6vw, 2.6rem);
+    line-height: 1.04;
+  }
+
+  .cue { bottom: 36px; }
+
+  .hero__scrim {
+    background: radial-gradient(ellipse 96% 62% at 0% 100%,
+        rgba(250, 248, 245, 0.94) 0%,
+        rgba(250, 248, 245, 0.6) 48%,
+        rgba(250, 248, 245, 0) 82%);
+  }
+
+  .section { padding-top: 72px; }
+  .footer { padding-top: 64px; }
+}
+
+@media (max-width: 639px) {
+  .meta-center { display: none; }
+}
+
+@media (max-width: 519px) {
+  .header__nav .nav__link { display: none; }
+}
+
+/* ---------- reduced motion: skip the entrance entirely ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  .spinner,
+  .cue__bar { animation: none; }
+
+  .btn,
+  .nav__link { transition: none; }
+
+  .js .frame,
+  .js .hero__scrim,
+  .js .brand,
+  .js .meta-center,
+  .js .meta-status,
+  .js .header__nav,
+  .js .hl__line > span,
+  .js .cue {
+    transition: none !important;
+    animation: none !important;
+  }
+}
